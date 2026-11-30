@@ -204,7 +204,7 @@ class AdminPage {
 			'downloadConfig'      => __( 'Download Config File', 'rickmcp' ),
 			'copyConfigJson'      => __( 'Copy Config JSON', 'rickmcp' ),
 			'copyCliCommand'      => __( 'Copy Terminal Command', 'rickmcp' ),
-			'quickGenerateToken'  => __( '⚡ 1-Click Generate Token & Connect', 'rickmcp' ),
+			'quickGenerateToken'  => __( '1-Click Generate Token & Connect', 'rickmcp' ),
 			'testConnection'      => __( 'Test Live Connection', 'rickmcp' ),
 			'configLocation'      => __( 'Config File Location', 'rickmcp' ),
 			'testingConnection'   => __( 'Testing endpoint...', 'rickmcp' ),

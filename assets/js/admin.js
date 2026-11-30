@@ -291,7 +291,7 @@
 		if (activeClient === 'claude') {
 			clientDetailsHtml = `
 				<div class="wp-mcp-action-bar">
-					<button type="button" class="button button-primary button-claude" data-download-config="claude">
+					<button type="button" class="button button-primary" data-download-config="claude">
 						<span class="dashicons dashicons-download"></span> ${tr('downloadConfig', 'Download')} claude_desktop_config.json
 					</button>
 					<button type="button" class="button button-secondary" data-copy="${esc(claudeJson)}">
@@ -327,7 +327,7 @@
 		} else if (activeClient === 'codex') {
 			clientDetailsHtml = `
 				<div class="wp-mcp-action-bar">
-					<button type="button" class="button button-primary button-codex" data-download-config="codex">
+					<button type="button" class="button button-primary" data-download-config="codex">
 						<span class="dashicons dashicons-download"></span> ${tr('downloadConfig', 'Download')} mcp.json
 					</button>
 					<button type="button" class="button button-secondary" data-copy="${esc(codexJson)}">
@@ -364,7 +364,7 @@
 			// Antigravity (Google DeepMind)
 			clientDetailsHtml = `
 				<div class="wp-mcp-action-bar">
-					<button type="button" class="button button-primary button-antigravity" data-download-config="antigravity">
+					<button type="button" class="button button-primary" data-download-config="antigravity">
 						<span class="dashicons dashicons-download"></span> ${tr('downloadConfig', 'Download')} antigravity-mcp.json
 					</button>
 					<button type="button" class="button button-secondary" data-copy="${esc(antigravityJson)}">
@@ -491,14 +491,14 @@
 						<!-- Quick Token Status / Generator Bar -->
 						${tokVal ? `
 							<div class="wp-mcp-quick-token-banner">
-								<div><strong>✅ Active Token:</strong> <code>${esc(tokVal.substring(0, 20))}...</code> (injected into all configurations)</div>
+								<div><span class="dashicons dashicons-yes-alt" style="color:#00a32a;vertical-align:text-bottom;"></span> <strong>Active Token:</strong> <code>${esc(tokVal.substring(0, 20))}...</code> (injected into all configurations)</div>
 								<button type="button" class="button button-small" data-copy="${esc(tokVal)}">Copy Token</button>
 							</div>
 						` : `
 							<div class="wp-mcp-quick-token-alert">
-								<div><strong>⚡ Quick Setup:</strong> No token generated yet. Click to generate a live token and populate all configurations instantly:</div>
+								<div><span class="dashicons dashicons-admin-network" style="color:#dba617;vertical-align:text-bottom;"></span> <strong>Quick Setup:</strong> No token generated yet. Click to generate a live token and populate all configurations instantly:</div>
 								<button type="button" class="button button-primary" data-action="quick-generate-token">
-									${tr('quickGenerateToken', '⚡ 1-Click Generate Token & Connect')}
+									${tr('quickGenerateToken', '1-Click Generate Token & Connect')}
 								</button>
 							</div>
 						`}

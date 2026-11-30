@@ -756,6 +756,8 @@
 
 	function renderSettingsTab() {
 		const s = state.data.settings;
+		const oauthClients = Array.isArray(state.data.oauth_clients) ? state.data.oauth_clients : [];
+		const whEvents = Array.isArray(s.outbound_webhook_events) ? s.outbound_webhook_events : [];
 		return `
 			<div class="postbox">
 				<div class="postbox-header"><h2 class="hndle">Security &amp; Guardrail Settings</h2></div>
@@ -763,6 +765,13 @@
 					<form id="wp-mcp-settings-form">
 						<table class="form-table" role="presentation">
 							<tbody>
+								<tr>
+									<th scope="row">Global Read-Only Mode</th>
+									<td>
+										<label><input type="checkbox" id="set-read-only" ${s.read_only_mode ? 'checked' : ''} /> Block all write, update, and delete MCP operations globally (Read-Only)</label>
+										<p class="description">Allows AI agents to read and analyze site data without making any modifications.</p>
+									</td>
+								</tr>
 								<tr>
 									<th scope="row">Application Passwords</th>
 									<td>
@@ -790,6 +799,13 @@
 									</td>
 								</tr>
 								<tr>
+									<th scope="row"><label for="set-post-types">Allowed Post Types</label></th>
+									<td>
+										<input id="set-post-types" type="text" class="regular-text code" value="${esc(s.allowed_post_types || '')}" placeholder="e.g. post, page, product (leave empty for all)" />
+										<p class="description">Restrict AI content tools to specific comma-separated post types.</p>
+									</td>
+								</tr>
+								<tr>
 									<th scope="row">Mutation Snapshots</th>
 									<td>
 										<label><input type="checkbox" id="set-snapshots" ${s.enable_snapshots ? 'checked' : ''} /> Capture pre-mutation state snapshots for 1-click Rollback</label>
@@ -800,6 +816,20 @@
 									<td>
 										<input id="set-retention" type="number" class="small-text" min="7" max="365" value="${esc(s.audit_retention_days || 90)}" />
 										<span>days to retain audit history</span>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row"><label for="set-snap-retention">Snapshot Retention &amp; Cap</label></th>
+									<td>
+										<input id="set-snap-retention" type="number" class="small-text" min="1" max="365" value="${esc(s.snapshot_retention_days || 30)}" />
+										<span>days &nbsp;|&nbsp; Max stored:</span>
+										<input id="set-max-snapshots" type="number" class="small-text" min="10" max="10000" value="${esc(s.max_snapshots_stored || 500)}" />
+									</td>
+								</tr>
+								<tr>
+									<th scope="row">PII Log Redaction</th>
+									<td>
+										<label><input type="checkbox" id="set-redact-pii" ${s.redact_pii_in_logs ? 'checked' : ''} /> Mask email addresses and phone numbers in audit log payloads</label>
 									</td>
 								</tr>
 								<tr>
@@ -840,7 +870,37 @@
 									<th scope="row"><label for="set-webhook-url">Security Webhook URL</label></th>
 									<td>
 										<input id="set-webhook-url" type="url" class="regular-text code" value="${esc(s.security_webhook_url || '')}" placeholder="https://hooks.slack.com/services/... or Discord/Telegram webhook" />
+										<button type="button" class="button button-secondary" id="btn-test-alert" style="margin-left:6px;">Test Security Alert</button>
 										<p class="description">Sends real-time JSON security alerts on critical events.</p>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row">OAuth 2.1 + PKCE Server</th>
+									<td>
+										<label><input type="checkbox" id="set-oauth-enabled" ${s.oauth_enabled !== false ? 'checked' : ''} /> Enable OAuth 2.1 + PKCE &amp; Dynamic Client Registration</label>
+										<div style="margin-top:6px;">
+											<label for="set-oauth-ttl">Access Token TTL:</label>
+											<input id="set-oauth-ttl" type="number" class="small-text" min="1" max="365" value="${esc(s.oauth_token_ttl_days || 30)}" />
+											<span>days</span>
+										</div>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row">Outbound Event Webhooks</th>
+									<td>
+										<label><input type="checkbox" id="set-outbound-wh-enabled" ${s.outbound_webhooks_enabled ? 'checked' : ''} /> Enable signed Outbound Webhooks on WordPress/WooCommerce/MCP events</label>
+										<div style="margin-top:8px;">
+											<input id="set-outbound-wh-url" type="url" class="regular-text code" value="${esc(s.outbound_webhook_url || '')}" placeholder="https://agent.example.com/webhook" />
+											<button type="button" class="button button-secondary" id="btn-test-outbound-wh" style="margin-left:6px;">Test Outbound Webhook</button>
+										</div>
+										<div style="margin-top:6px;">
+											<input id="set-outbound-wh-secret" type="text" class="regular-text code" value="${esc(s.outbound_webhook_secret || '')}" placeholder="Optional HMAC-SHA256 signing secret" />
+										</div>
+										<div style="margin-top:6px; display:flex; gap:12px; flex-wrap:wrap;">
+											${['wp_mcp_tool_executed', 'woo_new_order', 'wp_new_comment', 'wp_post_published'].map((ev) => `
+												<label><input type="checkbox" class="set-outbound-wh-event" value="${ev}" ${whEvents.includes(ev) ? 'checked' : ''} /> <code>${ev}</code></label>
+											`).join('')}
+										</div>
 									</td>
 								</tr>
 								<tr>
@@ -869,6 +929,41 @@
 							<button type="submit" class="button button-primary">Save Settings</button>
 						</p>
 					</form>
+				</div>
+			</div>
+
+			<div class="postbox" style="margin-top:16px;">
+				<div class="postbox-header"><h2 class="hndle">Registered OAuth 2.1 Clients (${oauthClients.length})</h2></div>
+				<div class="inside">
+					${oauthClients.length ? `
+						<table class="wp-list-table widefat fixed striped">
+							<thead><tr><th>Client Name</th><th>Client ID</th><th>Redirect URIs</th><th>Action</th></tr></thead>
+							<tbody>
+								${oauthClients.map((c) => `
+									<tr>
+										<td>${esc(c.client_name || '')}</td>
+										<td><code>${esc(c.client_id || '')}</code></td>
+										<td><code>${esc((c.redirect_uris || []).join(', '))}</code></td>
+										<td><button type="button" class="button button-small" data-revoke-oauth-client="${esc(c.client_id || '')}">Revoke</button></td>
+									</tr>
+								`).join('')}
+							</tbody>
+						</table>
+					` : '<p class="description">No dynamic OAuth 2.1 clients registered yet.</p>'}
+				</div>
+			</div>
+
+			<div class="postbox" style="margin-top:16px;">
+				<div class="postbox-header"><h2 class="hndle">Settings Backup, Import &amp; Reset</h2></div>
+				<div class="inside">
+					<p style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+						<button type="button" class="button button-secondary" id="btn-export-settings">Export Settings (JSON)</button>
+						<button type="button" class="button button-secondary" id="btn-reset-settings" style="color:#b32d2e; border-color:#b32d2e;">Reset to Defaults</button>
+					</p>
+					<div style="margin-top:10px;">
+						<textarea id="import-settings-json" rows="3" class="large-text code" placeholder="Paste exported Rick MCP settings JSON here..."></textarea>
+						<p><button type="button" class="button button-secondary" id="btn-import-settings">Import Settings JSON</button></p>
+					</div>
 				</div>
 			</div>
 		`;
@@ -1314,24 +1409,115 @@
 		if (setForm) {
 			setForm.addEventListener('submit', async (e) => {
 				e.preventDefault();
+				const selectedEvents = Array.from(document.querySelectorAll('.set-outbound-wh-event:checked')).map((el) => el.value);
 				await api('/admin/settings', 'POST', {
+					read_only_mode: document.getElementById('set-read-only').checked,
 					allow_app_passwords: document.getElementById('set-app-pw').checked,
 					enforce_draft_only: document.getElementById('set-draft-only').checked,
 					require_dry_run_for_bulk: document.getElementById('set-dry-run').checked,
 					confirmation_ttl_minutes: parseInt(document.getElementById('set-confirm-ttl').value, 10) || 10,
+					allowed_post_types: (document.getElementById('set-post-types').value || '').trim(),
 					enable_snapshots: document.getElementById('set-snapshots').checked,
 					audit_retention_days: parseInt(document.getElementById('set-retention').value, 10) || 90,
+					snapshot_retention_days: parseInt(document.getElementById('set-snap-retention').value, 10) || 30,
+					max_snapshots_stored: parseInt(document.getElementById('set-max-snapshots').value, 10) || 500,
+					redact_pii_in_logs: document.getElementById('set-redact-pii').checked,
 					enable_dynamic_rest: document.getElementById('set-dyn-rest').checked,
 					rate_limit_per_minute: parseInt(document.getElementById('set-rate').value, 10) || 120,
 					global_ip_allowlist: (document.getElementById('set-global-ip').value || '').trim(),
 					allowed_cors_origins: (document.getElementById('set-cors').value || '').trim(),
 					security_alert_email: (document.getElementById('set-alert-email').value || '').trim(),
 					security_webhook_url: (document.getElementById('set-webhook-url').value || '').trim(),
+					oauth_enabled: document.getElementById('set-oauth-enabled').checked,
+					oauth_token_ttl_days: parseInt(document.getElementById('set-oauth-ttl').value, 10) || 30,
+					outbound_webhooks_enabled: document.getElementById('set-outbound-wh-enabled').checked,
+					outbound_webhook_url: (document.getElementById('set-outbound-wh-url').value || '').trim(),
+					outbound_webhook_secret: (document.getElementById('set-outbound-wh-secret').value || '').trim(),
+					outbound_webhook_events: selectedEvents,
 					max_upload_size_mb: parseInt(document.getElementById('set-max-upload').value, 10) || 10,
 					allowed_mime_types: (document.getElementById('set-mime-types').value || '').trim(),
 					delete_data_on_uninstall: document.getElementById('set-uninstall').checked,
 				});
 				state.notice = 'Security & guardrail settings saved successfully.';
+				state.noticeType = 'success';
+				await loadState();
+			});
+		}
+
+		const btnTestAlert = document.getElementById('btn-test-alert');
+		if (btnTestAlert) {
+			btnTestAlert.addEventListener('click', async () => {
+				try {
+					await api('/admin/alerts/test', 'POST', {});
+					state.notice = 'Test security alert dispatched.';
+					state.noticeType = 'success';
+				} catch (err) {
+					state.notice = err.message || 'Failed to send test alert.';
+					state.noticeType = 'error';
+				}
+				render();
+			});
+		}
+
+		const btnTestOutbound = document.getElementById('btn-test-outbound-wh');
+		if (btnTestOutbound) {
+			btnTestOutbound.addEventListener('click', async () => {
+				try {
+					await api('/admin/webhooks/test', 'POST', {});
+					state.notice = 'Test outbound webhook dispatched.';
+					state.noticeType = 'success';
+				} catch (err) {
+					state.notice = err.message || 'Failed to dispatch outbound webhook.';
+					state.noticeType = 'error';
+				}
+				render();
+			});
+		}
+
+		root.querySelectorAll('[data-revoke-oauth-client]').forEach((btn) => {
+			btn.addEventListener('click', async () => {
+				await api('/admin/oauth/clients', 'DELETE', { client_id: btn.getAttribute('data-revoke-oauth-client') });
+				state.notice = 'OAuth client revoked.';
+				state.noticeType = 'success';
+				await loadState();
+			});
+		});
+
+		const btnExportSettings = document.getElementById('btn-export-settings');
+		if (btnExportSettings) {
+			btnExportSettings.addEventListener('click', async () => {
+				const res = await api('/admin/settings/export', 'GET');
+				downloadJsonFile('rickmcp-settings.json', JSON.stringify(res, null, 2));
+				state.notice = 'Settings exported to rickmcp-settings.json.';
+				state.noticeType = 'success';
+				render();
+			});
+		}
+
+		const btnImportSettings = document.getElementById('btn-import-settings');
+		if (btnImportSettings) {
+			btnImportSettings.addEventListener('click', async () => {
+				const raw = (document.getElementById('import-settings-json').value || '').trim();
+				if (!raw) return;
+				try {
+					const parsed = JSON.parse(raw);
+					await api('/admin/settings/import', 'POST', parsed);
+					state.notice = 'Settings imported successfully.';
+					state.noticeType = 'success';
+					await loadState();
+				} catch (err) {
+					state.notice = err.message || 'Invalid settings JSON.';
+					state.noticeType = 'error';
+					render();
+				}
+			});
+		}
+
+		const btnResetSettings = document.getElementById('btn-reset-settings');
+		if (btnResetSettings) {
+			btnResetSettings.addEventListener('click', async () => {
+				await api('/admin/settings/reset', 'POST', {});
+				state.notice = 'Settings reset to defaults.';
 				state.noticeType = 'success';
 				await loadState();
 			});

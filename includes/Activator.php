@@ -83,6 +83,17 @@ class Activator {
 			'security_webhook_url'     => '',
 			'max_upload_size_mb'       => 10,
 			'allowed_mime_types'       => 'image/jpeg,image/png,image/webp,image/gif',
+			'read_only_mode'           => false,
+			'allowed_post_types'       => '',
+			'oauth_enabled'            => true,
+			'oauth_token_ttl_days'     => 30,
+			'snapshot_retention_days'  => 30,
+			'max_snapshots_stored'     => 500,
+			'redact_pii_in_logs'       => false,
+			'outbound_webhooks_enabled'=> false,
+			'outbound_webhook_url'     => '',
+			'outbound_webhook_secret'  => '',
+			'outbound_webhook_events'  => [ 'wp_mcp_tool_executed', 'woo_new_order', 'wp_new_comment', 'wp_post_published' ],
 		];
 	}
 

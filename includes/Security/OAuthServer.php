@@ -116,6 +116,16 @@ class OAuthServer {
 				'permission_callback' => '__return_true',
 			]
 		);
+
+		register_rest_route(
+			RestController::NAMESPACE,
+			'/oauth/revoke',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'handle_revoke' ],
+				'permission_callback' => '__return_true',
+			]
+		);
 	}
 
 	/**
@@ -130,17 +140,54 @@ class OAuthServer {
 			'token_endpoint'                        => esc_url_raw( rest_url( RestController::NAMESPACE . '/oauth/token' ) ),
 			'registration_endpoint'                 => esc_url_raw( rest_url( RestController::NAMESPACE . '/oauth/register' ) ),
 			'response_types_supported'              => [ 'code' ],
-			'grant_types_supported'                 => [ 'authorization_code' ],
+			'grant_types_supported'                 => [ 'authorization_code', 'refresh_token' ],
 			'code_challenge_methods_supported'      => [ 'S256' ],
+			'revocation_endpoint'                   => esc_url_raw( rest_url( RestController::NAMESPACE . '/oauth/revoke' ) ),
 			'token_endpoint_auth_methods_supported' => [ 'none', 'client_secret_post' ],
 			'scopes_supported'                      => [ 'read', 'content', 'media', 'navigation', 'woocommerce', 'seo', 'discovery', 'addons' ],
 		];
 	}
 
 	/**
+	 * Check whether OAuth 2.1 server is enabled in plugin settings.
+	 */
+	private function is_oauth_enabled(): bool {
+		$settings = \WpMcp\Plugin::get_settings();
+		return ! array_key_exists( 'oauth_enabled', $settings ) || ! empty( $settings['oauth_enabled'] );
+	}
+
+	/**
+	 * List registered OAuth clients for the Admin UI.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function list_clients(): array {
+		$clients = get_option( 'wp_mcp_oauth_clients', [] );
+		return is_array( $clients ) ? array_values( $clients ) : [];
+	}
+
+	/**
+	 * Revoke/delete a registered OAuth client.
+	 */
+	public function revoke_client( string $client_id ): bool {
+		$client_id = sanitize_text_field( $client_id );
+		delete_transient( 'wp_mcp_oauth_cli_' . md5( $client_id ) );
+		$clients = get_option( 'wp_mcp_oauth_clients', [] );
+		if ( ! is_array( $clients ) || ! isset( $clients[ $client_id ] ) ) {
+			return false;
+		}
+		unset( $clients[ $client_id ] );
+		update_option( 'wp_mcp_oauth_clients', $clients, false );
+		return true;
+	}
+
+	/**
 	 * RFC 7591 Dynamic Client Registration (rate-limited per IP).
 	 */
 	public function handle_register( \WP_REST_Request $request ): \WP_REST_Response {
+		if ( ! $this->is_oauth_enabled() ) {
+			return new \WP_REST_Response( [ 'error' => 'oauth_disabled' ], 403 );
+		}
 		$ip     = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '127.0.0.1';
 		$rl_key = 'wp_mcp_oauth_reg_rl_' . md5( $ip );
 		$count  = (int) get_transient( $rl_key );
@@ -174,6 +221,10 @@ class OAuthServer {
 		];
 
 		set_transient( 'wp_mcp_oauth_cli_' . md5( $client_id ), $record, 30 * DAY_IN_SECONDS );
+		$clients               = get_option( 'wp_mcp_oauth_clients', [] );
+		$clients               = is_array( $clients ) ? $clients : [];
+		$clients[ $client_id ] = $record;
+		update_option( 'wp_mcp_oauth_clients', $clients, false );
 
 		return new \WP_REST_Response(
 			[
@@ -190,6 +241,9 @@ class OAuthServer {
 	 * Issue an authorization code for an authenticated WordPress administrator (PKCE S256 required).
 	 */
 	public function handle_authorize( \WP_REST_Request $request ): \WP_REST_Response {
+		if ( ! $this->is_oauth_enabled() ) {
+			return new \WP_REST_Response( [ 'error' => 'oauth_disabled' ], 403 );
+		}
 		$client_id      = sanitize_text_field( (string) $request->get_param( 'client_id' ) );
 		$redirect_uri   = esc_url_raw( (string) $request->get_param( 'redirect_uri' ) );
 		$code_challenge = sanitize_text_field( (string) $request->get_param( 'code_challenge' ) );
@@ -249,11 +303,41 @@ class OAuthServer {
 	}
 
 	/**
-	 * Exchange an authorization code + PKCE code_verifier for an MCP Bearer token.
+	 * Exchange an authorization code + PKCE code_verifier (or refresh_token) for an MCP Bearer token.
 	 */
 	public function handle_token( \WP_REST_Request $request ): \WP_REST_Response {
+		if ( ! $this->is_oauth_enabled() ) {
+			return new \WP_REST_Response( [ 'error' => 'oauth_disabled' ], 403 );
+		}
+
 		$params        = $request->get_json_params() ?: [];
 		$grant_type    = sanitize_text_field( (string) ( $params['grant_type'] ?? $request->get_param( 'grant_type' ) ) );
+		$settings      = \WpMcp\Plugin::get_settings();
+		$ttl_days      = max( 1, min( 365, (int) ( $settings['oauth_token_ttl_days'] ?? 30 ) ) );
+
+		if ( 'refresh_token' === $grant_type ) {
+			$refresh_token = sanitize_text_field( (string) ( $params['refresh_token'] ?? $request->get_param( 'refresh_token' ) ) );
+			$client_id     = sanitize_text_field( (string) ( $params['client_id'] ?? $request->get_param( 'client_id' ) ) );
+			if ( '' === $refresh_token ) {
+				return new \WP_REST_Response( [ 'error' => 'invalid_request' ], 400 );
+			}
+			$rt_key    = 'wp_mcp_oauth_rt_' . hash( 'sha256', $refresh_token );
+			$rt_record = get_transient( $rt_key );
+			delete_transient( $rt_key );
+
+			if ( ! is_array( $rt_record ) || ( '' !== $client_id && $rt_record['client_id'] !== $client_id ) ) {
+				return new \WP_REST_Response( [ 'error' => 'invalid_grant' ], 400 );
+			}
+
+			return $this->mint_oauth_token_response(
+				(int) $rt_record['user_id'],
+				(string) $rt_record['client_id'],
+				(string) $rt_record['label'],
+				(array) $rt_record['scopes'],
+				$ttl_days
+			);
+		}
+
 		$code          = sanitize_text_field( (string) ( $params['code'] ?? $request->get_param( 'code' ) ) );
 		$redirect_uri  = esc_url_raw( (string) ( $params['redirect_uri'] ?? $request->get_param( 'redirect_uri' ) ) );
 		$client_id     = sanitize_text_field( (string) ( $params['client_id'] ?? $request->get_param( 'client_id' ) ) );
@@ -280,33 +364,92 @@ class OAuthServer {
 			return new \WP_REST_Response( [ 'error' => 'invalid_pkce_verifier' ], 400 );
 		}
 
-		$token = $this->token_manager->create_token(
+		return $this->mint_oauth_token_response(
 			(int) $record['user_id'],
-			'OAuth: ' . (string) $record['label'],
+			(string) $record['client_id'],
+			(string) $record['label'],
 			(array) $record['scopes'],
+			$ttl_days
+		);
+	}
+
+	/**
+	 * Mint an OAuth access_token + refresh_token pair.
+	 *
+	 * @param int                  $user_id   User ID.
+	 * @param string               $client_id Client ID.
+	 * @param string               $label     Client label.
+	 * @param array<int, string>   $scopes    Granted scopes.
+	 * @param int                  $ttl_days  TTL in days.
+	 */
+	private function mint_oauth_token_response( int $user_id, string $client_id, string $label, array $scopes, int $ttl_days ): \WP_REST_Response {
+		$token = $this->token_manager->create_token(
+			$user_id,
+			'OAuth: ' . $label,
+			$scopes,
 			[],
-			90
+			$ttl_days
 		);
 
 		if ( is_wp_error( $token ) ) {
 			return new \WP_REST_Response( [ 'error' => 'server_error', 'error_description' => $token->get_error_message() ], 500 );
 		}
 
+		$refresh_token = 'wpmcp_rt_' . bin2hex( random_bytes( 20 ) );
+		set_transient(
+			'wp_mcp_oauth_rt_' . hash( 'sha256', $refresh_token ),
+			[
+				'user_id'   => $user_id,
+				'client_id' => $client_id,
+				'label'     => $label,
+				'scopes'    => $scopes,
+				'token_id'  => (int) ( $token['id'] ?? 0 ),
+			],
+			90 * DAY_IN_SECONDS
+		);
+
 		return new \WP_REST_Response(
 			[
-				'access_token' => $token['token'],
-				'token_type'   => 'Bearer',
-				'expires_in'   => 90 * DAY_IN_SECONDS,
-				'scope'        => implode( ' ', $token['scopes'] ),
+				'access_token'  => $token['token'],
+				'refresh_token' => $refresh_token,
+				'token_type'    => 'Bearer',
+				'expires_in'    => $ttl_days * DAY_IN_SECONDS,
+				'scope'         => implode( ' ', $token['scopes'] ),
 			],
 			200
 		);
 	}
 
 	/**
+	 * RFC 7009 OAuth token revocation endpoint.
+	 */
+	public function handle_revoke( \WP_REST_Request $request ): \WP_REST_Response {
+		$params = $request->get_json_params() ?: [];
+		$token  = sanitize_text_field( (string) ( $params['token'] ?? $request->get_param( 'token' ) ) );
+
+		if ( '' === $token ) {
+			return new \WP_REST_Response( [ 'error' => 'invalid_request' ], 400 );
+		}
+
+		if ( 0 === strpos( $token, 'wpmcp_rt_' ) ) {
+			delete_transient( 'wp_mcp_oauth_rt_' . hash( 'sha256', $token ) );
+		} else {
+			$verified = $this->token_manager->verify_token( $token );
+			if ( is_array( $verified ) && ! empty( $verified['id'] ) ) {
+				$this->token_manager->revoke_token( (int) $verified['id'] );
+			}
+		}
+
+		return new \WP_REST_Response( [ 'revoked' => true ], 200 );
+	}
+
+	/**
 	 * Handle browser-based OAuth 2.1 + PKCE authorization & HTML consent screen.
 	 */
 	private function handle_browser_authorize(): void {
+		if ( ! $this->is_oauth_enabled() ) {
+			wp_die( esc_html__( 'OAuth 2.1 server is disabled in Rick MCP settings.', 'rickmcp' ), 403 );
+		}
 		if ( ! is_user_logged_in() ) {
 			$current_url = ( is_ssl() ? 'https://' : 'http://' ) . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? '' ) ) . sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) );
 			wp_safe_redirect( wp_login_url( $current_url ) );

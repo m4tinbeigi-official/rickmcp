@@ -12,6 +12,7 @@ use WpMcp\Admin\AdminPage;
 use WpMcp\Audit\AuditLogger;
 use WpMcp\Audit\SnapshotManager;
 use WpMcp\Cli\Commands;
+use WpMcp\Events\WebhookDispatcher;
 use WpMcp\Mcp\Registry;
 use WpMcp\Mcp\RestController;
 use WpMcp\Mcp\Server;
@@ -68,6 +69,7 @@ final class Plugin {
 	private Server $server;
 	private RestController $rest_controller;
 	private AdminPage $admin_page;
+	private WebhookDispatcher $webhook_dispatcher;
 
 	/**
 	 * Registered module instances.
@@ -113,6 +115,7 @@ final class Plugin {
 		$this->registry             = new Registry();
 		$this->addon_manager        = new AddonManager();
 		$this->oauth_server         = new OAuthServer( $this->token_manager );
+		$this->webhook_dispatcher   = new WebhookDispatcher();
 
 		$this->server = new Server(
 			$this->registry,
@@ -140,6 +143,7 @@ final class Plugin {
 		$this->register_default_modules();
 
 		$this->oauth_server->register_hooks();
+		$this->webhook_dispatcher->register_hooks();
 
 		add_action( 'rest_api_init', [ $this->rest_controller, 'register_routes' ] );
 		add_action( 'init', [ $this, 'boot_registry' ], 99 );
@@ -297,6 +301,10 @@ final class Plugin {
 
 	public function get_oauth_server(): OAuthServer {
 		return $this->oauth_server;
+	}
+
+	public function get_webhook_dispatcher(): WebhookDispatcher {
+		return $this->webhook_dispatcher;
 	}
 
 	/**

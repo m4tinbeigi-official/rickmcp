@@ -1029,6 +1029,110 @@ assert_true( false !== strpos( (string) ( $oauth_meta['authorization_endpoint'] 
 $readme_txt = (string) file_get_contents( dirname( __DIR__ ) . '/readme.txt' );
 assert_true( false !== strpos( $readme_txt, 'Stable tag: ' . WP_MCP_VERSION ), 'readme.txt Stable tag matches WP_MCP_VERSION' );
 
+// --- 14. v1.3.0 Additions: Read-Only Mode, MCP Protocol, Module Tools, OAuth Refresh & Outbound Webhooks ---
+echo "\n14. v1.3.0 Additions: Read-Only Mode, MCP Protocol, Module Tools, OAuth Refresh & Outbound Webhooks\n";
+
+$v13_defaults = \WpMcp\Activator::default_settings();
+assert_true( array_key_exists( 'read_only_mode', $v13_defaults ) && array_key_exists( 'outbound_webhooks_enabled', $v13_defaults ), 'v1.3.0 settings keys present in default_settings' );
+
+// Global Read-Only Mode
+$cur_set = \WpMcp\Plugin::get_settings();
+$cur_set['read_only_mode'] = true;
+update_option( 'wp_mcp_settings', $cur_set, false );
+
+$ro_list = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 1401, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_list_posts', 'arguments' => [ 'post_type' => 'post' ] ] ], $ctx_admin );
+assert_true( empty( $ro_list['result']['isError'] ), 'Global Read-Only Mode permits safe read tool wp_mcp_list_posts' );
+
+$ro_write = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 1402, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_create_post', 'arguments' => [ 'title' => 'Blocked' ] ] ], $ctx_admin );
+assert_true( ! empty( $ro_write['result']['isError'] ) && false !== strpos( $ro_write['result']['content'][0]['text'] ?? '', 'wp_mcp_read_only_mode' ), 'Global Read-Only Mode blocks write tool wp_mcp_create_post' );
+
+$cur_set['read_only_mode'] = false;
+$cur_set['allowed_post_types'] = 'post';
+update_option( 'wp_mcp_settings', $cur_set, false );
+
+$pt_blocked = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 1403, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_list_posts', 'arguments' => [ 'post_type' => 'page' ] ] ], $ctx_admin );
+assert_true( ! empty( $pt_blocked['result']['isError'] ) && false !== strpos( $pt_blocked['result']['content'][0]['text'] ?? '', 'wp_mcp_post_type_forbidden' ), 'allowed_post_types blocks restricted post type' );
+
+$cur_set['allowed_post_types'] = '';
+$cur_set['redact_pii_in_logs'] = true;
+update_option( 'wp_mcp_settings', $cur_set, false );
+$pii_masked = \WpMcp\Security\Guard::redact_for_audit( 'User alice@example.com called 555-123-4567' );
+assert_true( false === strpos( $pii_masked, 'alice@example.com' ) && false !== strpos( $pii_masked, '[REDACTED_EMAIL]' ), 'PII log redaction masks email addresses' );
+assert_true( false === strpos( $pii_masked, '555-123-4567' ) && false !== strpos( $pii_masked, '[REDACTED_PHONE]' ), 'PII log redaction masks phone numbers' );
+$cur_set['redact_pii_in_logs'] = false;
+update_option( 'wp_mcp_settings', $cur_set, false );
+
+// MCP Protocol: logging/setLevel, resources/subscribe, completion/complete, notifications
+$log_lvl = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 1404, 'method' => 'logging/setLevel', 'params' => [ 'level' => 'warning' ] ], $ctx_admin );
+assert_true( isset( $log_lvl['result'] ) && 'warning' === get_option( 'wp_mcp_log_level' ), 'logging/setLevel persists MCP log level' );
+
+$res_sub = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 1405, 'method' => 'resources/subscribe', 'params' => [ 'uri' => 'wordpress://site/overview' ] ], $ctx_admin );
+assert_true( isset( $res_sub['result'] ) && in_array( 'wordpress://site/overview', (array) get_option( 'wp_mcp_resource_subscriptions', [] ), true ), 'resources/subscribe records resource URI' );
+
+$res_unsub = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 1406, 'method' => 'resources/unsubscribe', 'params' => [ 'uri' => 'wordpress://site/overview' ] ], $ctx_admin );
+assert_true( isset( $res_unsub['result'] ) && ! in_array( 'wordpress://site/overview', (array) get_option( 'wp_mcp_resource_subscriptions', [] ), true ), 'resources/unsubscribe removes resource URI' );
+
+$comp = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 1407, 'method' => 'completion/complete', 'params' => [ 'ref' => [ 'type' => 'ref/prompt', 'name' => 'audit_site' ], 'argument' => [ 'name' => 'days', 'value' => '3' ] ] ], $ctx_admin );
+assert_same( [ '30' ], $comp['result']['completion']['values'] ?? [], 'completion/complete returns matching argument suggestions' );
+
+\WpMcp\Mcp\Server::queue_notification( 'notifications/tools/list_changed' );
+$drained = \WpMcp\Mcp\Server::drain_notifications();
+assert_true( 1 === count( $drained ) && 'notifications/tools/list_changed' === ( $drained[0]['method'] ?? '' ), 'Notification queue records and drains tools/list_changed' );
+
+// New module tools registered
+$reg_tools = $plugin->get_registry()->get_all_tools();
+foreach ( [
+	'wp_mcp_create_user',
+	'wp_mcp_update_user',
+	'wp_mcp_delete_user',
+	'wp_mcp_destroy_user_sessions',
+	'wp_mcp_update_plugin',
+	'wp_mcp_delete_plugin',
+	'wp_mcp_list_themes',
+	'wp_mcp_switch_theme',
+	'wp_mcp_delete_media',
+	'wp_mcp_edit_image',
+	'wp_mcp_restore_revision',
+	'wp_mcp_flush_cache',
+	'wp_mcp_network_create_site',
+	'wp_mcp_network_toggle_plugin',
+] as $expected_tool ) {
+	assert_true( isset( $reg_tools[ $expected_tool ] ), "New tool registered: {$expected_tool}" );
+}
+
+// System flush cache execution
+$flush_res = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 1408, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_flush_cache', 'arguments' => [ 'object_cache' => true ] ] ], $ctx_admin );
+$flush_json = json_decode( $flush_res['result']['content'][0]['text'] ?? '{}', true );
+assert_true( ! empty( $flush_json['object_cache_flushed'] ), 'wp_mcp_flush_cache executes cleanly' );
+
+// Outbound WebhookDispatcher SSRF & HMAC-SHA256 signature
+$cur_set['outbound_webhooks_enabled'] = true;
+$cur_set['outbound_webhook_url'] = 'http://127.0.0.1/hook';
+update_option( 'wp_mcp_settings', $cur_set, false );
+$wh_ssrf = $plugin->get_webhook_dispatcher()->dispatch( 'wp_mcp_test_webhook', [ 'ok' => true ], true );
+assert_true( is_wp_error( $wh_ssrf ) && 'wp_mcp_ssrf_blocked' === $wh_ssrf->get_error_code(), 'Outbound webhook blocks SSRF localhost target' );
+
+$cur_set['outbound_webhook_url'] = 'https://hooks.example.com/rickmcp';
+$cur_set['outbound_webhook_secret'] = 'super_secret_hmac';
+update_option( 'wp_mcp_settings', $cur_set, false );
+$wh_ok = $plugin->get_webhook_dispatcher()->dispatch( 'wp_mcp_test_webhook', [ 'ok' => true ], true );
+assert_true( ! is_wp_error( $wh_ok ) && ! empty( $wh_ok['sent'] ) && 0 === strpos( (string) ( $wh_ok['signature'] ?? '' ), 'sha256=' ), 'Outbound webhook dispatches with HMAC-SHA256 signature' );
+
+// Admin settings export / reset
+$rest_ctrl = new \WpMcp\Mcp\RestController(
+	$server,
+	$plugin->get_authenticator(),
+	$plugin->get_rate_limiter(),
+	$plugin->get_token_manager(),
+	$plugin->get_audit_logger(),
+	$plugin->get_snapshot_manager(),
+	$addon_mgr
+);
+$exp_settings = $rest_ctrl->handle_admin_export_settings();
+assert_true( isset( $exp_settings->get_data()['settings']['read_only_mode'] ), 'Admin settings export includes v1.3.0 settings' );
+$reset_res = $rest_ctrl->handle_admin_reset_settings();
+assert_true( ! empty( $reset_res->get_data()['reset'] ), 'Admin settings reset restores defaults cleanly' );
+
 echo "\n========================================\n";
 echo "Results: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

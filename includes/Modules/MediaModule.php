@@ -148,6 +148,52 @@ class MediaModule implements ModuleInterface {
 				'callback'    => [ $this, 'tool_bulk_audit_alt_text' ],
 			]
 		);
+
+		$registry->register_tool(
+			'wp_mcp_delete_media',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Delete Media Attachment (Dry-Run Guarded)',
+				'description' => 'Trash or permanently delete a WordPress media attachment by ID.',
+				'capability'  => 'delete_posts',
+				'risk_tier'   => 'critical',
+				'annotations' => [ 'readOnlyHint' => false, 'destructiveHint' => true ],
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'attachment_id' ],
+					'properties' => [
+						'attachment_id'      => [ 'type' => 'integer' ],
+						'force_delete'       => [ 'type' => 'boolean', 'default' => false ],
+						'dry_run'            => [ 'type' => 'boolean', 'default' => true ],
+						'confirmation_token' => [ 'type' => 'string' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_delete_media' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_edit_image',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Resize or Crop Media Image',
+				'description' => 'Resize or crop an existing image attachment using WordPress WP_Image_Editor.',
+				'capability'  => 'upload_files',
+				'risk_tier'   => 'standard',
+				'annotations' => [ 'readOnlyHint' => false, 'destructiveHint' => false ],
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'attachment_id' ],
+					'properties' => [
+						'attachment_id' => [ 'type' => 'integer' ],
+						'width'         => [ 'type' => 'integer', 'minimum' => 1 ],
+						'height'        => [ 'type' => 'integer', 'minimum' => 1 ],
+						'crop'          => [ 'type' => 'boolean', 'default' => false ],
+					],
+				],
+				'callback'    => [ $this, 'tool_edit_image' ],
+			]
+		);
 	}
 
 	/**
@@ -390,6 +436,113 @@ class MediaModule implements ModuleInterface {
 		return [
 			'updated_count' => count( $updated ),
 			'updated_ids'   => $updated,
+		];
+	}
+
+	/**
+	 * Delete a media attachment with two-phase dry-run confirmation.
+	 *
+	 * @param array<string, mixed> $args  Input args.
+	 * @param Guard                $guard Policy guard.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_delete_media( array $args, Guard $guard ) {
+		$attachment_id = absint( $args['attachment_id'] ?? 0 );
+		$force_delete  = ! empty( $args['force_delete'] );
+		$post          = get_post( $attachment_id );
+
+		if ( ! $post || 'attachment' !== $post->post_type ) {
+			return new \WP_Error( 'wp_mcp_media_not_found', __( 'Attachment not found.', 'rickmcp' ) );
+		}
+
+		if ( ! current_user_can( 'delete_post', $attachment_id ) ) {
+			return new \WP_Error( 'wp_mcp_forbidden', __( 'Cannot delete this attachment.', 'rickmcp' ) );
+		}
+
+		$gate = $guard->check_two_phase(
+			'wp_mcp_delete_media',
+			$args,
+			[
+				'attachment_id' => $attachment_id,
+				'title'         => $post->post_title,
+				'force_delete'  => $force_delete,
+			],
+			$force_delete
+		);
+		if ( null !== $gate ) {
+			return $gate;
+		}
+
+		$deleted = wp_delete_attachment( $attachment_id, $force_delete );
+		if ( ! $deleted ) {
+			return new \WP_Error( 'wp_mcp_delete_failed', __( 'Failed to delete attachment.', 'rickmcp' ) );
+		}
+
+		return [
+			'attachment_id' => $attachment_id,
+			'deleted'       => true,
+			'force_delete'  => $force_delete,
+		];
+	}
+
+	/**
+	 * Resize or crop an image attachment via WP_Image_Editor.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_edit_image( array $args ) {
+		$attachment_id = absint( $args['attachment_id'] ?? 0 );
+		$width         = isset( $args['width'] ) ? absint( $args['width'] ) : null;
+		$height        = isset( $args['height'] ) ? absint( $args['height'] ) : null;
+		$crop          = ! empty( $args['crop'] );
+
+		$post = get_post( $attachment_id );
+		if ( ! $post || 'attachment' !== $post->post_type ) {
+			return new \WP_Error( 'wp_mcp_media_not_found', __( 'Attachment not found.', 'rickmcp' ) );
+		}
+
+		if ( ( null === $width || $width <= 0 ) && ( null === $height || $height <= 0 ) ) {
+			return new \WP_Error( 'wp_mcp_invalid_dimensions', __( 'Provide positive width or height.', 'rickmcp' ) );
+		}
+
+		$file = function_exists( 'get_attached_file' ) ? get_attached_file( $attachment_id ) : '';
+		if ( ! is_string( $file ) || '' === $file || ! file_exists( $file ) ) {
+			return new \WP_Error( 'wp_mcp_file_not_found', __( 'Attachment file not found on disk.', 'rickmcp' ) );
+		}
+
+		if ( ! function_exists( 'wp_get_image_editor' ) ) {
+			return new \WP_Error( 'wp_mcp_editor_unavailable', __( 'WordPress image editor is unavailable.', 'rickmcp' ) );
+		}
+
+		$editor = wp_get_image_editor( $file );
+		if ( is_wp_error( $editor ) ) {
+			return $editor;
+		}
+
+		$resized = $editor->resize( $width, $height, $crop );
+		if ( is_wp_error( $resized ) ) {
+			return $resized;
+		}
+
+		$saved = $editor->save( $file );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+
+		if ( function_exists( 'wp_generate_attachment_metadata' ) && function_exists( 'wp_update_attachment_metadata' ) ) {
+			$meta = wp_generate_attachment_metadata( $attachment_id, $file );
+			if ( is_array( $meta ) ) {
+				wp_update_attachment_metadata( $attachment_id, $meta );
+			}
+		}
+
+		return [
+			'attachment_id' => $attachment_id,
+			'edited'        => true,
+			'width'         => $saved['width'] ?? $width,
+			'height'        => $saved['height'] ?? $height,
+			'url'           => wp_get_attachment_url( $attachment_id ) ?: '',
 		];
 	}
 }

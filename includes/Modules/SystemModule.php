@@ -183,6 +183,27 @@ class SystemModule implements ModuleInterface {
 			]
 		);
 
+		$registry->register_tool(
+			'wp_mcp_flush_cache',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Flush Object Cache, Transients & Rewrite Rules',
+				'description' => 'Flush WordPress object cache, optionally clear all transients, and optionally flush permalink rewrite rules.',
+				'capability'  => 'manage_options',
+				'risk_tier'   => 'standard',
+				'annotations' => [ 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true ],
+				'inputSchema' => [
+					'type'       => 'object',
+					'properties' => [
+						'object_cache'  => [ 'type' => 'boolean', 'default' => true ],
+						'transients'    => [ 'type' => 'boolean', 'default' => false ],
+						'rewrite_rules' => [ 'type' => 'boolean', 'default' => false ],
+					],
+				],
+				'callback'    => [ $this, 'tool_flush_cache' ],
+			]
+		);
+
 		$registry->register_resource(
 			'wordpress://diagnostics/debug-log',
 			[
@@ -491,6 +512,43 @@ class SystemModule implements ModuleInterface {
 			'cleaned'            => true,
 			'deleted_transients' => $deleted_transients,
 			'deleted_revisions'  => $deleted_revisions,
+		];
+	}
+
+	/**
+	 * Flush object cache, transients, and/or rewrite rules.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>
+	 */
+	public function tool_flush_cache( array $args ): array {
+		global $wpdb;
+
+		$flush_object  = ! array_key_exists( 'object_cache', $args ) || ! empty( $args['object_cache'] );
+		$flush_trans   = ! empty( $args['transients'] );
+		$flush_rewrite = ! empty( $args['rewrite_rules'] );
+		$trans_deleted = 0;
+
+		if ( $flush_object && function_exists( 'wp_cache_flush' ) ) {
+			wp_cache_flush();
+		}
+
+		if ( $flush_trans && isset( $wpdb->options ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$res = $wpdb->query(
+				"DELETE FROM `{$wpdb->options}` WHERE option_name LIKE '\_transient\_%' OR option_name LIKE '\_site\_transient\_%'"
+			);
+			$trans_deleted = is_int( $res ) ? $res : 0;
+		}
+
+		if ( $flush_rewrite && function_exists( 'flush_rewrite_rules' ) ) {
+			flush_rewrite_rules( false );
+		}
+
+		return [
+			'object_cache_flushed'  => $flush_object,
+			'transients_deleted'    => $trans_deleted,
+			'rewrite_rules_flushed' => $flush_rewrite,
 		];
 	}
 

@@ -101,9 +101,11 @@ class Server {
 					[
 						'protocolVersion' => self::PROTOCOL_VERSION,
 						'capabilities'    => [
-							'tools'     => [ 'listChanged' => false ],
-							'resources' => [ 'subscribe' => false, 'listChanged' => false ],
-							'prompts'   => [ 'listChanged' => false ],
+							'tools'       => [ 'listChanged' => true ],
+							'resources'   => [ 'subscribe' => true, 'listChanged' => true ],
+							'prompts'     => [ 'listChanged' => true ],
+							'logging'     => new \stdClass(),
+							'completions' => new \stdClass(),
 						],
 						'serverInfo'      => [
 							'name'    => 'rickmcp',
@@ -152,6 +154,18 @@ class Server {
 
 			case 'prompts/get':
 				return $this->execute_prompt_get( $id, $params );
+
+			case 'logging/setLevel':
+				return $this->execute_set_log_level( $id, $params );
+
+			case 'resources/subscribe':
+				return $this->execute_resource_subscribe( $id, $params, true );
+
+			case 'resources/unsubscribe':
+				return $this->execute_resource_subscribe( $id, $params, false );
+
+			case 'completion/complete':
+				return $this->execute_completion_complete( $id, $params );
 
 			default:
 				return $this->jsonrpc_error( $id, -32601, sprintf( 'Method not found: %s', $method ) );
@@ -281,6 +295,18 @@ class Server {
 		);
 
 		$encoded = is_string( $result ) ? $result : (string) wp_json_encode( $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+
+		if ( ! $is_dry_run ) {
+			/**
+			 * Fires after an MCP tool executes successfully.
+			 *
+			 * @param array<string, mixed> $tool         Tool metadata.
+			 * @param array<string, mixed> $args         Call arguments.
+			 * @param mixed                $result       Tool result.
+			 * @param array<string, mixed> $auth_context Caller context.
+			 */
+			do_action( 'wp_mcp_after_tool_execute', $tool, $args, $result, $auth_context );
+		}
 
 		return $this->jsonrpc_result(
 			$id,
@@ -435,5 +461,145 @@ class Server {
 				'message' => $message,
 			],
 		];
+	}
+
+	/**
+	 * Handle MCP logging/setLevel request.
+	 *
+	 * @param mixed                $id     Request ID.
+	 * @param array<string, mixed> $params Params containing `level`.
+	 */
+	private function execute_set_log_level( $id, array $params ): array {
+		$level   = strtolower( sanitize_key( (string) ( $params['level'] ?? '' ) ) );
+		$allowed = [ 'debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency' ];
+
+		if ( ! in_array( $level, $allowed, true ) ) {
+			return $this->jsonrpc_error( $id, -32602, 'Invalid log level. Expected one of: ' . implode( ', ', $allowed ) );
+		}
+
+		update_option( 'wp_mcp_log_level', $level, false );
+
+		return $this->jsonrpc_result( $id, new \stdClass() );
+	}
+
+	/**
+	 * Handle MCP resources/subscribe and resources/unsubscribe requests.
+	 *
+	 * @param mixed                $id        Request ID.
+	 * @param array<string, mixed> $params    Params containing `uri`.
+	 * @param bool                 $subscribe True to subscribe, false to unsubscribe.
+	 */
+	private function execute_resource_subscribe( $id, array $params, bool $subscribe ): array {
+		$uri = esc_url_raw( trim( (string) ( $params['uri'] ?? '' ) ) );
+		if ( '' === $uri ) {
+			return $this->jsonrpc_error( $id, -32602, 'Missing required resource uri.' );
+		}
+
+		$subs = get_option( 'wp_mcp_resource_subscriptions', [] );
+		$subs = is_array( $subs ) ? $subs : [];
+
+		if ( $subscribe ) {
+			if ( ! in_array( $uri, $subs, true ) ) {
+				$subs[] = $uri;
+			}
+		} else {
+			$subs = array_values( array_diff( $subs, [ $uri ] ) );
+		}
+
+		update_option( 'wp_mcp_resource_subscriptions', $subs, false );
+
+		return $this->jsonrpc_result( $id, new \stdClass() );
+	}
+
+	/**
+	 * Handle MCP completion/complete request for prompt and resource template arguments.
+	 *
+	 * @param mixed                $id     Request ID.
+	 * @param array<string, mixed> $params Completion request params.
+	 */
+	private function execute_completion_complete( $id, array $params ): array {
+		$ref      = is_array( $params['ref'] ?? null ) ? $params['ref'] : [];
+		$arg      = is_array( $params['argument'] ?? null ) ? $params['argument'] : [];
+		$ref_type = (string) ( $ref['type'] ?? '' );
+		$arg_name = (string) ( $arg['name'] ?? '' );
+		$prefix   = strtolower( (string) ( $arg['value'] ?? '' ) );
+		$values   = [];
+
+		if ( 'ref/prompt' === $ref_type ) {
+			if ( 'post_type' === $arg_name ) {
+				$types  = get_post_types( [ 'public' => true ], 'names' );
+				$values = is_array( $types ) ? array_values( $types ) : [ 'post', 'page' ];
+			} elseif ( 'days' === $arg_name ) {
+				$values = [ '7', '14', '30', '90' ];
+			}
+		} elseif ( 'ref/resource' === $ref_type ) {
+			$uri = (string) ( $ref['uri'] ?? '' );
+			if ( 'id' === $arg_name ) {
+				$post_type = false !== strpos( $uri, 'woocommerce://orders' ) ? 'shop_order' : ( false !== strpos( $uri, 'woocommerce://products' ) ? 'product' : 'post' );
+				$posts     = get_posts(
+					[
+						'post_type'      => $post_type,
+						'post_status'    => 'any',
+						'posts_per_page' => 20,
+						'fields'         => 'ids',
+					]
+				);
+				if ( is_array( $posts ) ) {
+					$values = array_map( 'strval', $posts );
+				}
+			}
+		}
+
+		if ( '' !== $prefix ) {
+			$values = array_values(
+				array_filter(
+					$values,
+					static fn( string $v ): bool => 0 === strpos( strtolower( $v ), $prefix )
+				)
+			);
+		}
+
+		$values = array_slice( $values, 0, 100 );
+
+		return $this->jsonrpc_result(
+			$id,
+			[
+				'completion' => [
+					'values'  => $values,
+					'total'   => count( $values ),
+					'hasMore' => false,
+				],
+			]
+		);
+	}
+
+	/**
+	 * Queue an MCP server notification (e.g., notifications/tools/list_changed).
+	 *
+	 * @param string               $method Notification method.
+	 * @param array<string, mixed> $params Optional params.
+	 */
+	public static function queue_notification( string $method, array $params = [] ): void {
+		$queue   = get_option( 'wp_mcp_notification_queue', [] );
+		$queue   = is_array( $queue ) ? $queue : [];
+		$queue[] = [
+			'jsonrpc' => '2.0',
+			'method'  => $method,
+			'params'  => empty( $params ) ? new \stdClass() : $params,
+		];
+		update_option( 'wp_mcp_notification_queue', array_slice( $queue, -50 ), false );
+	}
+
+	/**
+	 * Drain pending MCP notifications.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function drain_notifications(): array {
+		$queue = get_option( 'wp_mcp_notification_queue', [] );
+		if ( ! empty( $queue ) ) {
+			update_option( 'wp_mcp_notification_queue', [], false );
+		}
+		return is_array( $queue ) ? $queue : [];
 	}
 }

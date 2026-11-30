@@ -39,9 +39,9 @@ class AuditLogger {
 			unset( $args['confirmation_token'] );
 		}
 
-		$args_json     = Guard::redact_secrets( (string) wp_json_encode( $args ) );
+		$args_json     = Guard::redact_for_audit( (string) wp_json_encode( $args ) );
 		$snapshot_json = ! empty( $entry['snapshot'] ) ? wp_json_encode( $entry['snapshot'] ) : null;
-		$summary       = Guard::redact_secrets( (string) ( $entry['result_summary'] ?? '' ) );
+		$summary       = Guard::redact_for_audit( (string) ( $entry['result_summary'] ?? '' ) );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$wpdb->insert(
@@ -211,7 +211,51 @@ class AuditLogger {
 			$wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s', $table, $cutoff )
 		);
 
+		$snapshot_days = max( 1, (int) ( $settings['snapshot_retention_days'] ?? 30 ) );
+		$this->prune_snapshots( $snapshot_days );
+
+		$max_snapshots = max( 10, (int) ( $settings['max_snapshots_stored'] ?? 500 ) );
+		$this->enforce_max_snapshots( $max_snapshots );
+
 		return is_int( $deleted ) ? $deleted : 0;
+	}
+
+	/**
+	 * Keep at most $max_snapshots recent snapshot payloads, nulling older ones.
+	 */
+	public function enforce_max_snapshots( int $max_snapshots = 500 ): int {
+		global $wpdb;
+
+		$max_snapshots = max( 1, $max_snapshots );
+		$table         = $wpdb->prefix . 'wp_mcp_audit_logs';
+
+		if ( ! method_exists( $wpdb, 'get_var' ) ) {
+			return 0;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$threshold_id = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT id FROM %i WHERE snapshot_json IS NOT NULL ORDER BY id DESC LIMIT 1 OFFSET %d',
+				$table,
+				$max_snapshots
+			)
+		);
+
+		if ( null === $threshold_id ) {
+			return 0;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$affected = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET snapshot_json = NULL WHERE snapshot_json IS NOT NULL AND id <= %d',
+				$table,
+				(int) $threshold_id
+			)
+		);
+
+		return is_int( $affected ) ? $affected : 0;
 	}
 
 	/**

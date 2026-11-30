@@ -267,6 +267,33 @@ class ContentModule implements ModuleInterface {
 			]
 		);
 
+		$registry->register_tool(
+			'wp_mcp_restore_revision',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Restore Post Revision',
+				'description' => 'Restore a post or page to a previous WordPress revision ID (captures pre-restore snapshot).',
+				'capability'  => 'edit_posts',
+				'risk_tier'   => 'high',
+				'annotations' => [ 'readOnlyHint' => false, 'destructiveHint' => false ],
+				'snapshot'    => static function ( array $args ): array {
+					$rev = function_exists( 'wp_get_post_revision' ) ? wp_get_post_revision( absint( $args['revision_id'] ?? 0 ) ) : null;
+					return [
+						'type' => 'post',
+						'id'   => $rev ? (int) $rev->post_parent : 0,
+					];
+				},
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'revision_id' ],
+					'properties' => [
+						'revision_id' => [ 'type' => 'integer' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_restore_revision' ],
+			]
+		);
+
 		$registry->register_resource_template(
 			'wordpress://posts/{id}',
 			[
@@ -314,8 +341,11 @@ class ContentModule implements ModuleInterface {
 	 * @param array<string, mixed> $args Input args.
 	 * @return array<string, mixed>
 	 */
-	public function tool_list_posts( array $args ): array {
+	public function tool_list_posts( array $args ) {
 		$post_type = sanitize_key( (string) ( $args['post_type'] ?? 'post' ) );
+		if ( ! Guard::is_post_type_allowed( $post_type ) ) {
+			return new \WP_Error( 'wp_mcp_post_type_forbidden', __( 'Access to this post type is blocked by allowed_post_types policy.', 'rickmcp' ) );
+		}
 		$status    = sanitize_key( (string) ( $args['status'] ?? 'any' ) );
 		$per_page  = max( 1, min( 100, absint( $args['per_page'] ?? 20 ) ) );
 		$page      = max( 1, absint( $args['page'] ?? 1 ) );
@@ -370,6 +400,10 @@ class ContentModule implements ModuleInterface {
 			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'rickmcp' ) );
 		}
 
+		if ( ! Guard::is_post_type_allowed( $post->post_type ) ) {
+			return new \WP_Error( 'wp_mcp_post_type_forbidden', __( 'Access to this post type is blocked by allowed_post_types policy.', 'rickmcp' ) );
+		}
+
 		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
 			return new \WP_Error( 'wp_mcp_forbidden', __( 'Cannot access this post.', 'rickmcp' ) );
 		}
@@ -400,6 +434,9 @@ class ContentModule implements ModuleInterface {
 	 */
 	public function tool_create_post( array $args ) {
 		$post_type = sanitize_key( (string) ( $args['post_type'] ?? 'post' ) );
+		if ( ! Guard::is_post_type_allowed( $post_type ) ) {
+			return new \WP_Error( 'wp_mcp_post_type_forbidden', __( 'Creating this post type is blocked by allowed_post_types policy.', 'rickmcp' ) );
+		}
 		$status    = sanitize_key( (string) ( $args['status'] ?? 'draft' ) );
 
 		$settings        = \WpMcp\Plugin::get_settings();
@@ -471,6 +508,10 @@ class ContentModule implements ModuleInterface {
 			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'rickmcp' ) );
 		}
 
+		if ( ! Guard::is_post_type_allowed( $post->post_type ) ) {
+			return new \WP_Error( 'wp_mcp_post_type_forbidden', __( 'Access to this post type is blocked by allowed_post_types policy.', 'rickmcp' ) );
+		}
+
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
 			return new \WP_Error( 'wp_mcp_forbidden', __( 'Cannot edit this post.', 'rickmcp' ) );
 		}
@@ -528,6 +569,10 @@ class ContentModule implements ModuleInterface {
 
 		if ( ! $post instanceof \WP_Post ) {
 			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'rickmcp' ) );
+		}
+
+		if ( ! Guard::is_post_type_allowed( $post->post_type ) ) {
+			return new \WP_Error( 'wp_mcp_post_type_forbidden', __( 'Access to this post type is blocked by allowed_post_types policy.', 'rickmcp' ) );
 		}
 
 		if ( ! current_user_can( 'delete_post', $post_id ) ) {
@@ -851,6 +896,41 @@ class ContentModule implements ModuleInterface {
 			'featured_media_id' => $media_id,
 			'thumbnail_url'     => wp_get_attachment_image_url( $media_id, 'full' ) ?: '',
 			'message'           => __( 'Featured image updated successfully.', 'rickmcp' ),
+		];
+	}
+
+	/**
+	 * Restore a post to a previous revision.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_restore_revision( array $args ) {
+		$revision_id = absint( $args['revision_id'] ?? 0 );
+		$revision    = function_exists( 'wp_get_post_revision' ) ? wp_get_post_revision( $revision_id ) : get_post( $revision_id );
+
+		if ( ! $revision || 'revision' !== $revision->post_type ) {
+			return new \WP_Error( 'wp_mcp_revision_not_found', __( 'Revision not found.', 'rickmcp' ) );
+		}
+
+		$parent_id = (int) $revision->post_parent;
+		if ( ! current_user_can( 'edit_post', $parent_id ) ) {
+			return new \WP_Error( 'wp_mcp_forbidden', __( 'Cannot edit parent post.', 'rickmcp' ) );
+		}
+
+		if ( ! function_exists( 'wp_restore_post_revision' ) ) {
+			return new \WP_Error( 'wp_mcp_restore_unavailable', __( 'wp_restore_post_revision() unavailable in this runtime.', 'rickmcp' ) );
+		}
+
+		$restored_id = wp_restore_post_revision( $revision_id );
+		if ( ! $restored_id || is_wp_error( $restored_id ) ) {
+			return new \WP_Error( 'wp_mcp_restore_failed', __( 'Failed to restore revision.', 'rickmcp' ) );
+		}
+
+		return [
+			'post_id'     => (int) $restored_id,
+			'revision_id' => $revision_id,
+			'restored'    => true,
 		];
 	}
 }

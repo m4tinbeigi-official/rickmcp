@@ -216,6 +216,73 @@ class RestController {
 				'permission_callback' => [ $this, 'permission_admin_only' ],
 			]
 		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/admin/settings/export',
+			[
+				'methods'             => 'GET',
+				'callback'            => [ $this, 'handle_admin_export_settings' ],
+				'permission_callback' => [ $this, 'permission_admin_only' ],
+			]
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/admin/settings/import',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'handle_admin_import_settings' ],
+				'permission_callback' => [ $this, 'permission_admin_only' ],
+			]
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/admin/settings/reset',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'handle_admin_reset_settings' ],
+				'permission_callback' => [ $this, 'permission_admin_only' ],
+			]
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/admin/alerts/test',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'handle_admin_test_alert' ],
+				'permission_callback' => [ $this, 'permission_admin_only' ],
+			]
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/admin/webhooks/test',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'handle_admin_test_webhook' ],
+				'permission_callback' => [ $this, 'permission_admin_only' ],
+			]
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/admin/oauth/clients',
+			[
+				[
+					'methods'             => 'GET',
+					'callback'            => [ $this, 'handle_admin_list_oauth_clients' ],
+					'permission_callback' => [ $this, 'permission_admin_only' ],
+				],
+				[
+					'methods'             => 'DELETE',
+					'callback'            => [ $this, 'handle_admin_revoke_oauth_client' ],
+					'permission_callback' => [ $this, 'permission_admin_only' ],
+				],
+			]
+		);
 	}
 
 	/**
@@ -500,6 +567,7 @@ class RestController {
 				'woocommerce'      => class_exists( 'WooCommerce' ),
 				'is_multisite'     => function_exists( 'is_multisite' ) && is_multisite(),
 				'oauth_metadata'   => Plugin::instance()->get_oauth_server()->get_metadata(),
+				'oauth_clients'    => Plugin::instance()->get_oauth_server()->list_clients(),
 				'usage_stats'      => $this->audit_logger->get_usage_stats(),
 				'settings'         => $settings,
 				'tokens'           => $this->token_manager->list_tokens(),
@@ -579,7 +647,7 @@ class RestController {
 			$current['disabled_tools'] = array_values( array_unique( array_map( 'sanitize_key', $params['disabled_tools'] ) ) );
 		}
 
-		foreach ( [ 'allow_app_passwords', 'require_dry_run_for_bulk', 'enable_dynamic_rest', 'enable_snapshots', 'delete_data_on_uninstall', 'enforce_draft_only' ] as $bool_key ) {
+		foreach ( [ 'allow_app_passwords', 'require_dry_run_for_bulk', 'enable_dynamic_rest', 'enable_snapshots', 'delete_data_on_uninstall', 'enforce_draft_only', 'read_only_mode', 'oauth_enabled', 'redact_pii_in_logs', 'outbound_webhooks_enabled' ] as $bool_key ) {
 			if ( array_key_exists( $bool_key, $params ) ) {
 				$current[ $bool_key ] = (bool) $params[ $bool_key ];
 			}
@@ -593,6 +661,18 @@ class RestController {
 			$current['audit_retention_days'] = max( 7, min( 365, absint( $params['audit_retention_days'] ) ) );
 		}
 
+		if ( isset( $params['snapshot_retention_days'] ) ) {
+			$current['snapshot_retention_days'] = max( 1, min( 365, absint( $params['snapshot_retention_days'] ) ) );
+		}
+
+		if ( isset( $params['max_snapshots_stored'] ) ) {
+			$current['max_snapshots_stored'] = max( 10, min( 10000, absint( $params['max_snapshots_stored'] ) ) );
+		}
+
+		if ( isset( $params['oauth_token_ttl_days'] ) ) {
+			$current['oauth_token_ttl_days'] = max( 1, min( 365, absint( $params['oauth_token_ttl_days'] ) ) );
+		}
+
 		if ( isset( $params['confirmation_ttl_minutes'] ) ) {
 			$current['confirmation_ttl_minutes'] = max( 1, min( 60, absint( $params['confirmation_ttl_minutes'] ) ) );
 		}
@@ -601,13 +681,20 @@ class RestController {
 			$current['max_upload_size_mb'] = max( 1, min( 100, absint( $params['max_upload_size_mb'] ) ) );
 		}
 
-		foreach ( [ 'global_ip_allowlist', 'allowed_cors_origins', 'security_alert_email', 'security_webhook_url', 'allowed_mime_types' ] as $str_key ) {
+		foreach ( [ 'global_ip_allowlist', 'allowed_cors_origins', 'security_alert_email', 'security_webhook_url', 'allowed_mime_types', 'allowed_post_types', 'outbound_webhook_url', 'outbound_webhook_secret' ] as $str_key ) {
 			if ( isset( $params[ $str_key ] ) ) {
 				$current[ $str_key ] = sanitize_textarea_field( (string) $params[ $str_key ] );
 			}
 		}
 
+		if ( is_array( $params['outbound_webhook_events'] ?? null ) ) {
+			$current['outbound_webhook_events'] = array_values( array_unique( array_map( 'sanitize_key', $params['outbound_webhook_events'] ) ) );
+		}
+
 		update_option( 'wp_mcp_settings', $current, false );
+		if ( is_array( $params['enabled_modules'] ?? null ) || is_array( $params['disabled_tools'] ?? null ) ) {
+			Server::queue_notification( 'notifications/tools/list_changed' );
+		}
 
 		return new \WP_REST_Response( [ 'saved' => true, 'settings' => $current ], 200 );
 	}
@@ -777,6 +864,137 @@ class RestController {
 		}
 
 		Plugin::instance()->boot_registry();
+		Server::queue_notification( 'notifications/tools/list_changed' );
 		return new \WP_REST_Response( $res, 200 );
+	}
+
+	/**
+	 * Admin REST: export plugin settings as JSON.
+	 */
+	public function handle_admin_export_settings(): \WP_REST_Response {
+		$settings = Plugin::get_settings();
+		return new \WP_REST_Response(
+			[
+				'version'     => WP_MCP_VERSION,
+				'exported_at' => gmdate( 'c' ),
+				'settings'    => $settings,
+			],
+			200
+		);
+	}
+
+	/**
+	 * Admin REST: import plugin settings from JSON payload.
+	 *
+	 * @param \WP_REST_Request $request REST request.
+	 */
+	public function handle_admin_import_settings( \WP_REST_Request $request ): \WP_REST_Response {
+		$params   = $request->get_json_params() ?: [];
+		$incoming = is_array( $params['settings'] ?? null ) ? $params['settings'] : $params;
+
+		if ( empty( $incoming ) || ! is_array( $incoming ) ) {
+			return new \WP_REST_Response( [ 'error' => __( 'Invalid settings payload.', 'rickmcp' ) ], 400 );
+		}
+
+		$sub_req = new \WP_REST_Request( 'POST', '/' . self::NAMESPACE . '/admin/settings' );
+		$sub_req->set_body( (string) wp_json_encode( $incoming ) );
+		$sub_req->set_header( 'Content-Type', 'application/json' );
+
+		$res = $this->handle_admin_save_settings( $sub_req );
+		$data = $res->get_data();
+		return new \WP_REST_Response(
+			[
+				'imported' => true,
+				'settings' => $data['settings'] ?? Plugin::get_settings(),
+			],
+			200
+		);
+	}
+
+	/**
+	 * Admin REST: reset plugin settings to safe defaults.
+	 */
+	public function handle_admin_reset_settings(): \WP_REST_Response {
+		$defaults = Activator::default_settings();
+		update_option( 'wp_mcp_settings', $defaults, false );
+		Server::queue_notification( 'notifications/tools/list_changed' );
+
+		return new \WP_REST_Response(
+			[
+				'reset'    => true,
+				'settings' => $defaults,
+			],
+			200
+		);
+	}
+
+	/**
+	 * Admin REST: send a test security alert (email and/or webhook).
+	 */
+	public function handle_admin_test_alert(): \WP_REST_Response {
+		$settings = Plugin::get_settings();
+		$email    = trim( (string) ( $settings['security_alert_email'] ?? '' ) );
+		$webhook  = trim( (string) ( $settings['security_webhook_url'] ?? '' ) );
+
+		if ( '' === $email && '' === $webhook ) {
+			return new \WP_REST_Response( [ 'error' => __( 'Configure a Security Alert Email or Webhook URL first.', 'rickmcp' ) ], 400 );
+		}
+
+		Plugin::send_security_alert(
+			'Test Security Alert from Rick MCP',
+			'This is a manual test alert triggered from the Rick MCP admin dashboard.'
+		);
+
+		return new \WP_REST_Response(
+			[
+				'sent'    => true,
+				'email'   => '' !== $email,
+				'webhook' => '' !== $webhook,
+			],
+			200
+		);
+	}
+
+	/**
+	 * Admin REST: send a test outbound webhook event.
+	 */
+	public function handle_admin_test_webhook(): \WP_REST_Response {
+		$res = Plugin::instance()->get_webhook_dispatcher()->dispatch(
+			'wp_mcp_test_webhook',
+			[ 'message' => 'Test outbound webhook from Rick MCP.' ],
+			true
+		);
+
+		if ( is_wp_error( $res ) ) {
+			return new \WP_REST_Response( [ 'error' => $res->get_error_message() ], 400 );
+		}
+
+		return new \WP_REST_Response( $res, 200 );
+	}
+
+	/**
+	 * Admin REST: list registered OAuth 2.1 clients.
+	 */
+	public function handle_admin_list_oauth_clients(): \WP_REST_Response {
+		return new \WP_REST_Response(
+			[ 'clients' => Plugin::instance()->get_oauth_server()->list_clients() ],
+			200
+		);
+	}
+
+	/**
+	 * Admin REST: revoke a registered OAuth 2.1 client.
+	 *
+	 * @param \WP_REST_Request $request REST request.
+	 */
+	public function handle_admin_revoke_oauth_client( \WP_REST_Request $request ): \WP_REST_Response {
+		$params    = $request->get_json_params() ?: [];
+		$client_id = sanitize_text_field( (string) ( $params['client_id'] ?? $request->get_param( 'client_id' ) ) );
+
+		if ( '' === $client_id || ! Plugin::instance()->get_oauth_server()->revoke_client( $client_id ) ) {
+			return new \WP_REST_Response( [ 'error' => __( 'OAuth client not found.', 'rickmcp' ) ], 404 );
+		}
+
+		return new \WP_REST_Response( [ 'revoked' => true, 'client_id' => $client_id ], 200 );
 	}
 }

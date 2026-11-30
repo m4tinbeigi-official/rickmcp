@@ -86,6 +86,16 @@ class Guard {
 			return new \WP_Error( 'wp_mcp_tool_disabled', __( 'This tool has been disabled by the site administrator.', 'rickmcp' ) );
 		}
 
+		if ( ! empty( $settings['read_only_mode'] ) ) {
+			$is_read_only = ! empty( $tool['annotations']['readOnlyHint'] ) && 'safe' === (string) ( $tool['risk_tier'] ?? 'safe' );
+			if ( ! $is_read_only ) {
+				return new \WP_Error(
+					'wp_mcp_read_only_mode',
+					__( 'Global Read-Only Mode is active. All write, update, and delete operations are blocked.', 'rickmcp' )
+				);
+			}
+		}
+
 		$scopes = is_array( $auth_context['scopes'] ?? null ) ? $auth_context['scopes'] : [];
 		if ( ! $this->token_manager->scopes_allow_tool( $scopes, $tool ) ) {
 			return new \WP_Error( 'wp_mcp_insufficient_scope', __( 'Your API token scopes do not permit calling this tool.', 'rickmcp' ) );
@@ -232,5 +242,47 @@ class Guard {
 		];
 
 		return (string) preg_replace( array_keys( $patterns ), array_values( $patterns ), $text );
+	}
+
+	/**
+	 * Redact secrets and optionally PII (emails, phone numbers) for audit logs.
+	 */
+	public static function redact_for_audit( string $text ): string {
+		$redacted = self::redact_secrets( $text );
+		$settings = Plugin::get_settings();
+
+		if ( ! empty( $settings['redact_pii_in_logs'] ) ) {
+			$redacted = (string) preg_replace(
+				'/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/',
+				'[REDACTED_EMAIL]',
+				$redacted
+			);
+			$redacted = (string) preg_replace(
+				'/(?<!\w)(?:\+?\d{1,3}[\s\-]?)?\(?\d{3}\)?[\s\-]?\d{3}[\s\-]?\d{4}(?!\w)/',
+				'[REDACTED_PHONE]',
+				$redacted
+			);
+		}
+
+		return $redacted;
+	}
+
+	/**
+	 * Check whether a post type is permitted by the allowed_post_types policy.
+	 */
+	public static function is_post_type_allowed( string $post_type ): bool {
+		$settings = Plugin::get_settings();
+		$raw      = trim( (string) ( $settings['allowed_post_types'] ?? '' ) );
+
+		if ( '' === $raw ) {
+			return true;
+		}
+
+		$allowed = array_filter( array_map( 'sanitize_key', preg_split( '/[\s,]+/', $raw ) ?: [] ) );
+		if ( empty( $allowed ) ) {
+			return true;
+		}
+
+		return in_array( sanitize_key( $post_type ), $allowed, true );
 	}
 }

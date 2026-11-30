@@ -69,6 +69,97 @@ class UsersModule implements ModuleInterface {
 				'callback'    => [ $this, 'tool_update_user_role' ],
 			]
 		);
+
+		$registry->register_tool(
+			'wp_mcp_create_user',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Create WordPress User',
+				'description' => 'Create a new WordPress user with a specified role (administrator creation blocked by default).',
+				'capability'  => 'create_users',
+				'risk_tier'   => 'high',
+				'annotations' => [ 'readOnlyHint' => false, 'destructiveHint' => false ],
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'username', 'email' ],
+					'properties' => [
+						'username'     => [ 'type' => 'string' ],
+						'email'        => [ 'type' => 'string' ],
+						'password'     => [ 'type' => 'string', 'description' => 'Optional; auto-generated if omitted' ],
+						'role'         => [ 'type' => 'string', 'default' => 'subscriber' ],
+						'display_name' => [ 'type' => 'string' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_create_user' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_update_user',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Update WordPress User Profile',
+				'description' => 'Update a user display name, email, website URL, or description.',
+				'capability'  => 'edit_users',
+				'risk_tier'   => 'standard',
+				'annotations' => [ 'readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => true ],
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'user_id' ],
+					'properties' => [
+						'user_id'      => [ 'type' => 'integer' ],
+						'display_name' => [ 'type' => 'string' ],
+						'email'        => [ 'type' => 'string' ],
+						'description'  => [ 'type' => 'string' ],
+						'user_url'     => [ 'type' => 'string' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_update_user' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_delete_user',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Delete WordPress User (Dry-Run Guarded)',
+				'description' => 'Delete a WordPress user with optional content reassignment. Self-deletion and administrator deletion are blocked by policy.',
+				'capability'  => 'delete_users',
+				'risk_tier'   => 'critical',
+				'annotations' => [ 'readOnlyHint' => false, 'destructiveHint' => true ],
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'user_id' ],
+					'properties' => [
+						'user_id'            => [ 'type' => 'integer' ],
+						'reassign'           => [ 'type' => 'integer', 'description' => 'Optional user ID to reassign posts to' ],
+						'dry_run'            => [ 'type' => 'boolean', 'default' => true ],
+						'confirmation_token' => [ 'type' => 'string' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_delete_user' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_destroy_user_sessions',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Destroy User Login Sessions',
+				'description' => 'Force log out a user from all active WordPress sessions.',
+				'capability'  => 'edit_users',
+				'risk_tier'   => 'high',
+				'annotations' => [ 'readOnlyHint' => false, 'destructiveHint' => false ],
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'user_id' ],
+					'properties' => [
+						'user_id' => [ 'type' => 'integer' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_destroy_user_sessions' ],
+			]
+		);
 	}
 
 	/**
@@ -157,6 +248,165 @@ class UsersModule implements ModuleInterface {
 			'user_id'  => $user_id,
 			'new_role' => $new_role,
 			'updated'  => true,
+		];
+	}
+
+	/**
+	 * Create a new WordPress user safely.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_create_user( array $args ) {
+		$username = sanitize_user( (string) ( $args['username'] ?? '' ), true );
+		$email    = sanitize_email( (string) ( $args['email'] ?? '' ) );
+		$role     = sanitize_key( (string) ( $args['role'] ?? 'subscriber' ) );
+
+		if ( '' === $username || ! is_email( $email ) ) {
+			return new \WP_Error( 'wp_mcp_invalid_user_input', __( 'Valid username and email are required.', 'rickmcp' ) );
+		}
+
+		if ( 'administrator' === $role && ! apply_filters( 'wp_mcp_allow_admin_role_promotion', false, 0 ) ) {
+			return new \WP_Error( 'wp_mcp_escalation_blocked', __( 'Creating Administrator users via AI is blocked by security policy.', 'rickmcp' ) );
+		}
+
+		$password = ! empty( $args['password'] ) ? (string) $args['password'] : wp_generate_password( 20, true, true );
+		$userdata = [
+			'user_login'   => $username,
+			'user_email'   => $email,
+			'user_pass'    => $password,
+			'role'         => $role,
+			'display_name' => sanitize_text_field( (string) ( $args['display_name'] ?? $username ) ),
+		];
+
+		$user_id = wp_insert_user( $userdata );
+		if ( is_wp_error( $user_id ) ) {
+			return $user_id;
+		}
+
+		return [
+			'id'       => (int) $user_id,
+			'username' => $username,
+			'email'    => $email,
+			'role'     => $role,
+			'created'  => true,
+		];
+	}
+
+	/**
+	 * Update an existing user's profile fields.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_update_user( array $args ) {
+		$user_id = absint( $args['user_id'] ?? 0 );
+		$user    = get_userdata( $user_id );
+		if ( ! $user instanceof \WP_User ) {
+			return new \WP_Error( 'wp_mcp_user_not_found', __( 'Target user not found.', 'rickmcp' ) );
+		}
+
+		$update = [ 'ID' => $user_id ];
+		if ( isset( $args['display_name'] ) ) {
+			$update['display_name'] = sanitize_text_field( (string) $args['display_name'] );
+		}
+		if ( isset( $args['email'] ) ) {
+			$email = sanitize_email( (string) $args['email'] );
+			if ( ! is_email( $email ) ) {
+				return new \WP_Error( 'wp_mcp_invalid_email', __( 'Invalid email address.', 'rickmcp' ) );
+			}
+			$update['user_email'] = $email;
+		}
+		if ( isset( $args['description'] ) ) {
+			$update['description'] = sanitize_textarea_field( (string) $args['description'] );
+		}
+		if ( isset( $args['user_url'] ) ) {
+			$update['user_url'] = esc_url_raw( (string) $args['user_url'] );
+		}
+
+		$res = wp_update_user( $update );
+		if ( is_wp_error( $res ) ) {
+			return $res;
+		}
+
+		return [
+			'user_id' => $user_id,
+			'updated' => true,
+		];
+	}
+
+	/**
+	 * Delete a WordPress user with dry-run confirmation and escalation protection.
+	 *
+	 * @param array<string, mixed> $args  Input args.
+	 * @param Guard                $guard Policy guard.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_delete_user( array $args, Guard $guard ) {
+		$user_id  = absint( $args['user_id'] ?? 0 );
+		$reassign = isset( $args['reassign'] ) ? absint( $args['reassign'] ) : null;
+
+		if ( $user_id === get_current_user_id() ) {
+			return new \WP_Error( 'wp_mcp_self_delete_blocked', __( 'Cannot delete your own user account via MCP.', 'rickmcp' ) );
+		}
+
+		$user = get_userdata( $user_id );
+		if ( ! $user instanceof \WP_User ) {
+			return new \WP_Error( 'wp_mcp_user_not_found', __( 'Target user not found.', 'rickmcp' ) );
+		}
+
+		if ( in_array( 'administrator', $user->roles, true ) && ! apply_filters( 'wp_mcp_allow_admin_role_promotion', false, $user_id ) ) {
+			return new \WP_Error( 'wp_mcp_admin_delete_blocked', __( 'Deleting Administrator users via AI is blocked by security policy.', 'rickmcp' ) );
+		}
+
+		$gate = $guard->check_two_phase(
+			'wp_mcp_delete_user',
+			$args,
+			[
+				'user_id'  => $user_id,
+				'username' => $user->user_login,
+				'reassign' => $reassign,
+			]
+		);
+		if ( null !== $gate ) {
+			return $gate;
+		}
+
+		if ( ! function_exists( 'wp_delete_user' ) && defined( 'ABSPATH' ) && file_exists( ABSPATH . 'wp-admin/includes/user.php' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+		}
+
+		$deleted = function_exists( 'wp_delete_user' ) ? wp_delete_user( $user_id, $reassign ) : false;
+		if ( ! $deleted ) {
+			return new \WP_Error( 'wp_mcp_delete_failed', __( 'Could not delete user.', 'rickmcp' ) );
+		}
+
+		return [
+			'user_id' => $user_id,
+			'deleted' => true,
+		];
+	}
+
+	/**
+	 * Destroy all active sessions for a user.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_destroy_user_sessions( array $args ) {
+		$user_id = absint( $args['user_id'] ?? 0 );
+		$user    = get_userdata( $user_id );
+		if ( ! $user instanceof \WP_User ) {
+			return new \WP_Error( 'wp_mcp_user_not_found', __( 'Target user not found.', 'rickmcp' ) );
+		}
+
+		if ( class_exists( '\\WP_Session_Tokens' ) ) {
+			\WP_Session_Tokens::get_instance( $user_id )->destroy_all();
+		}
+
+		return [
+			'user_id'           => $user_id,
+			'sessions_cleared'  => true,
 		];
 	}
 }

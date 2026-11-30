@@ -59,7 +59,7 @@ class Server {
 		}
 
 		// Handle JSON-RPC batch requests.
-		if ( array_is_list( $payload ) ) {
+		if ( array_keys( $payload ) === range( 0, count( $payload ) - 1 ) ) {
 			$responses = [];
 			foreach ( $payload as $item ) {
 				$resp = $this->handle_single_request( $item, $auth_context );

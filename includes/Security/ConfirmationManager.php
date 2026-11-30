@@ -110,7 +110,7 @@ class ConfirmationManager {
 		if ( ! is_array( $value ) ) {
 			return $value;
 		}
-		if ( ! array_is_list( $value ) ) {
+		if ( ! empty( $value ) && array_keys( $value ) !== range( 0, count( $value ) - 1 ) ) {
 			ksort( $value );
 		}
 		foreach ( $value as $k => $v ) {

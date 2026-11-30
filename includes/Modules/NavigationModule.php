@@ -345,7 +345,7 @@ class NavigationModule implements ModuleInterface {
 	 */
 	public function tool_list_widgets(): array {
 		return [
-			'sidebars_widgets' => function_exists( 'wp_get_sidebars_widgets' ) ? wp_get_sidebars_widgets() : (array) get_option( 'sidebars_widgets', [] ),
+			'sidebars_widgets' => (array) get_option( 'sidebars_widgets', [] ),
 		];
 	}
 }

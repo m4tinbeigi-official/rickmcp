@@ -1,0 +1,23 @@
+{
+  "slug": "jannah-theme",
+  "name": "Jannah Theme & Taqyeem Manager",
+  "version": "1.1.0",
+  "author": "Rick Sanchez",
+  "category": "Magazine & News Themes",
+  "target_plugin": "Jannah Theme & Core (TieLabs)",
+  "target_plugin_file": "jannah/functions.php",
+  "description": "Comprehensive Jannah news & magazine theme integration: theme options (tie_options), post layout & media options, Taqyeem review & rating boxes, built-in ad spaces/banners, and transient cache purge with snapshot rollback.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Jannah\\Addon",
+  "tools": [
+    "wp_mcp_jannah_get_options",
+    "wp_mcp_jannah_update_option",
+    "wp_mcp_jannah_get_post_options",
+    "wp_mcp_jannah_update_post_options",
+    "wp_mcp_jannah_get_post_reviews",
+    "wp_mcp_jannah_update_post_reviews",
+    "wp_mcp_jannah_get_ad_blocks",
+    "wp_mcp_jannah_update_ad_block",
+    "wp_mcp_jannah_clear_cache"
+  ]
+}

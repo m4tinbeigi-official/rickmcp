@@ -1,16 +1,27 @@
 {
   "slug": "woodmart-theme",
-  "name": "WoodMart Theme Options",
-  "version": "1.0.0",
+  "name": "WoodMart Theme & WooCommerce Manager",
+  "version": "1.1.0",
   "author": "Rick Sanchez",
   "category": "WooCommerce Themes",
-  "target_plugin": "WoodMart Core",
+  "target_plugin": "WoodMart Theme & Core",
   "target_plugin_file": "woodmart-core/woodmart-core.php",
-  "description": "Inspect and safely update non-script WoodMart Redux theme options (colors, shop layout, promo banner) with snapshot rollback.",
+  "description": "Comprehensive WoodMart theme integration: theme options, HTML Blocks (cms_block), Theme Builder Layouts, Header Builder, product extra metadata, and cache management with snapshot rollback.",
   "entry_file": "Addon.php",
   "entry_class": "WpMcp\\Addons\\Packages\\WoodMart\\Addon",
   "tools": [
     "wp_mcp_woodmart_get_options",
-    "wp_mcp_woodmart_update_option"
+    "wp_mcp_woodmart_update_option",
+    "wp_mcp_woodmart_list_html_blocks",
+    "wp_mcp_woodmart_get_html_block",
+    "wp_mcp_woodmart_save_html_block",
+    "wp_mcp_woodmart_list_layouts",
+    "wp_mcp_woodmart_get_layout",
+    "wp_mcp_woodmart_save_layout",
+    "wp_mcp_woodmart_get_headers",
+    "wp_mcp_woodmart_set_active_header",
+    "wp_mcp_woodmart_get_product_meta",
+    "wp_mcp_woodmart_update_product_meta",
+    "wp_mcp_woodmart_clear_cache"
   ]
 }

@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-MCP Add-on: Elementor Page Builder.
+ * RickMCP Add-on: Elementor Page Builder.
  *
  * @package WpMcp\Addons\Packages\Elementor
  */

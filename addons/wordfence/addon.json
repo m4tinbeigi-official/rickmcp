@@ -1,0 +1,16 @@
+{
+  "slug": "wordfence",
+  "name": "Wordfence Security",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Security",
+  "target_plugin": "Wordfence Security",
+  "target_plugin_file": "wordfence/wordfence.php",
+  "description": "Inspect Wordfence security status, firewall rules, and blocked IP addresses.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Wordfence\\Addon",
+  "tools": [
+    "wp_mcp_wordfence_get_status",
+    "wp_mcp_wordfence_list_blocked_ips"
+  ]
+}

@@ -1,6 +1,6 @@
 <?php
 /**
- * Contract for installable/removable WP-MCP plugin add-ons.
+ * Contract for installable/removable RickMCP plugin add-ons.
  *
  * @package WpMcp\Addons
  */

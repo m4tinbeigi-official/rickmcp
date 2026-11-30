@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-MCP Add-on: Tutor LMS.
+ * RickMCP Add-on: Tutor LMS.
  *
  * @package WpMcp\Addons\Packages\TutorLms
  */

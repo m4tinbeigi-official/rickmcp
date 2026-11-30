@@ -48,12 +48,12 @@ class AdminPage {
 	}
 
 	/**
-	 * Register WP-MCP top-level admin menu using native WordPress icon and position.
+	 * Register RickMCP top-level admin menu using native WordPress icon and position.
 	 */
 	public function add_menu_page(): void {
 		add_menu_page(
-			__( 'WP-MCP', 'rickmcp' ),
-			__( 'WP-MCP', 'rickmcp' ),
+			__( 'Rick MCP', 'rickmcp' ),
+			__( 'Rick MCP', 'rickmcp' ),
 			'manage_options',
 			'rickmcp',
 			[ $this, 'render_page' ],
@@ -71,7 +71,7 @@ class AdminPage {
 	public function add_plugin_action_links( array $links ): array {
 		$settings_link = sprintf(
 			'<a href="%s">%s</a>',
-			esc_url( admin_url( 'admin.php?page=wp-mcp' ) ),
+			esc_url( admin_url( 'admin.php?page=rickmcp' ) ),
 			esc_html__( 'Settings', 'rickmcp' )
 		);
 		array_unshift( $links, $settings_link );
@@ -99,12 +99,12 @@ class AdminPage {
 	}
 
 	/**
-	 * Enqueue CSS/JS exclusively on the WP-MCP admin screen.
+	 * Enqueue CSS/JS exclusively on the RickMCP admin screen.
 	 *
 	 * @param string $hook_suffix Current admin hook suffix.
 	 */
 	public function enqueue_assets( string $hook_suffix ): void {
-		if ( 'toplevel_page_wp-mcp' !== $hook_suffix ) {
+		if ( 'toplevel_page_rickmcp' !== $hook_suffix && 'toplevel_page_wp-mcp' !== $hook_suffix ) {
 			return;
 		}
 
@@ -184,6 +184,31 @@ class AdminPage {
 			'deniedCalls'         => __( 'Blocked / Denied', 'rickmcp' ),
 			'rollbacksCount'      => __( 'Rollbacks', 'rickmcp' ),
 			'topTools'            => __( 'Top Tools', 'rickmcp' ),
+			'exportCsv'           => __( 'Export CSV', 'rickmcp' ),
+			'exportJson'          => __( 'Export JSON', 'rickmcp' ),
+			'pruneSnapshots'      => __( 'Prune Snapshots', 'rickmcp' ),
+			'pruned'              => __( 'Snapshots pruned successfully.', 'rickmcp' ),
+			'draftOnlyPolicy'     => __( 'Enforce Draft-Only Policy', 'rickmcp' ),
+			'globalIpAllowlist'   => __( 'Global IP Allowlist', 'rickmcp' ),
+			'corsOrigins'         => __( 'Allowed CORS Origins', 'rickmcp' ),
+			'alertEmail'          => __( 'Security Alert Email', 'rickmcp' ),
+			'webhookUrl'          => __( 'Security Webhook URL', 'rickmcp' ),
+			'confirmTtl'          => __( 'Confirmation Token TTL (Minutes)', 'rickmcp' ),
+			'retentionDays'       => __( 'Audit Retention (Days)', 'rickmcp' ),
+			'maxUploadSize'       => __( 'Max Upload Size (MB)', 'rickmcp' ),
+			'allowedMimeTypes'    => __( 'Allowed MIME Types', 'rickmcp' ),
+			'clientConnectTitle'  => __( 'AI Client Connection Hub', 'rickmcp' ),
+			'clientClaude'        => __( 'Claude (Anthropic)', 'rickmcp' ),
+			'clientCodex'         => __( 'Codex (Cursor / VS Code)', 'rickmcp' ),
+			'clientAntigravity'   => __( 'Antigravity (Google DeepMind)', 'rickmcp' ),
+			'downloadConfig'      => __( 'Download Config File', 'rickmcp' ),
+			'copyConfigJson'      => __( 'Copy Config JSON', 'rickmcp' ),
+			'copyCliCommand'      => __( 'Copy Terminal Command', 'rickmcp' ),
+			'quickGenerateToken'  => __( '⚡ 1-Click Generate Token & Connect', 'rickmcp' ),
+			'testConnection'      => __( 'Test Live Connection', 'rickmcp' ),
+			'configLocation'      => __( 'Config File Location', 'rickmcp' ),
+			'testingConnection'   => __( 'Testing endpoint...', 'rickmcp' ),
+			'connectionReady'     => __( 'Endpoint ready & verified!', 'rickmcp' ),
 		];
 	}
 
@@ -192,17 +217,17 @@ class AdminPage {
 	 */
 	public function render_page(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to access WP-MCP.', 'rickmcp' ) );
+			wp_die( esc_html__( 'You do not have permission to access Rick MCP.', 'rickmcp' ) );
 		}
 		?>
 		<div class="wrap wp-mcp-wrap">
 			<div id="wp-mcp-admin-root">
 				<h1 class="wp-heading-inline">
 					<span class="dashicons dashicons-rest-api" aria-hidden="true"></span>
-					<?php esc_html_e( 'WP-MCP', 'rickmcp' ); ?>
+					<?php esc_html_e( 'Rick MCP', 'rickmcp' ); ?>
 				</h1>
 				<hr class="wp-header-end" />
-				<p><?php esc_html_e( 'Loading WP-MCP...', 'rickmcp' ); ?></p>
+				<p><?php esc_html_e( 'Loading Rick MCP...', 'rickmcp' ); ?></p>
 			</div>
 		</div>
 		<?php

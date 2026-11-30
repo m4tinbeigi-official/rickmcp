@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-MCP Add-on: Gravity Forms.
+ * RickMCP Add-on: Gravity Forms.
  *
  * @package WpMcp\Addons\Packages\GravityForms
  */

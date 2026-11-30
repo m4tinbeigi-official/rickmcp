@@ -22,6 +22,15 @@ class ConfirmationManager {
 	public const TTL_SECONDS = 300;
 
 	/**
+	 * Get dynamic TTL seconds based on plugin configuration.
+	 */
+	public function get_ttl_seconds(): int {
+		$settings    = \WpMcp\Plugin::get_settings();
+		$ttl_minutes = (int) ( $settings['confirmation_ttl_minutes'] ?? 10 );
+		return max( 60, min( 3600, $ttl_minutes * 60 ) );
+	}
+
+	/**
 	 * Issue a short-lived confirmation token after generating a Dry-Run preview.
 	 *
 	 * @param int                  $user_id   WordPress user ID.
@@ -44,7 +53,7 @@ class ConfirmationManager {
 			'issued_at'    => time(),
 		];
 
-		set_transient( $this->transient_key( $token ), $record, self::TTL_SECONDS );
+		set_transient( $this->transient_key( $token ), $record, $this->get_ttl_seconds() );
 
 		return $token;
 	}

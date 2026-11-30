@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Registers REST endpoints for MCP clients and the WP-MCP Admin UI.
+ * Registers REST endpoints for MCP clients and the RickMCP Admin UI.
  */
 class RestController {
 
@@ -196,6 +196,26 @@ class RestController {
 				'permission_callback' => [ $this, 'permission_admin_only' ],
 			]
 		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/admin/audit/export',
+			[
+				'methods'             => 'GET',
+				'callback'            => [ $this, 'handle_admin_audit_export' ],
+				'permission_callback' => [ $this, 'permission_admin_only' ],
+			]
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/admin/audit/prune-snapshots',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'handle_admin_prune_snapshots' ],
+				'permission_callback' => [ $this, 'permission_admin_only' ],
+			]
+		);
 	}
 
 	/**
@@ -205,10 +225,14 @@ class RestController {
 	 * @return bool|\WP_Error
 	 */
 	public function permission_mcp_request( \WP_REST_Request $request ) {
+		if ( 'OPTIONS' === $request->get_method() ) {
+			return true;
+		}
+
 		if ( Plugin::is_kill_switch_active() ) {
 			return new \WP_Error(
 				'wp_mcp_kill_switch_active',
-				__( 'WP-MCP emergency kill switch is active. All AI connections are suspended.', 'rickmcp' ),
+				__( 'RickMCP emergency kill switch is active. All AI connections are suspended.', 'rickmcp' ),
 				[ 'status' => 503 ]
 			);
 		}
@@ -229,7 +253,22 @@ class RestController {
 	}
 
 	/**
-	 * Permission callback for WP-MCP Admin UI REST calls.
+	 * Attach configured CORS headers to a REST response.
+	 */
+	private function apply_cors_headers( \WP_REST_Response $response ): \WP_REST_Response {
+		$settings = Plugin::get_settings();
+		$cors     = trim( (string) ( $settings['allowed_cors_origins'] ?? '' ) );
+		if ( '' !== $cors ) {
+			$response->header( 'Access-Control-Allow-Origin', $cors );
+			$response->header( 'Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS' );
+			$response->header( 'Access-Control-Allow-Headers', 'Authorization, Content-Type, Mcp-Session-Id, X-WP-MCP-Token' );
+			$response->header( 'Access-Control-Allow-Credentials', 'true' );
+		}
+		return $response;
+	}
+
+	/**
+	 * Permission callback for RickMCP Admin UI REST calls.
 	 */
 	public function permission_admin_only(): bool {
 		return current_user_can( 'manage_options' );
@@ -244,24 +283,31 @@ class RestController {
 		$method     = strtoupper( $request->get_method() );
 		$session_id = sanitize_text_field( (string) $request->get_header( 'mcp-session-id' ) );
 
+		if ( 'OPTIONS' === $method ) {
+			$options_res = new \WP_REST_Response( null, 204 );
+			return $this->apply_cors_headers( $options_res );
+		}
+
 		if ( 'DELETE' === $method ) {
 			if ( '' !== $session_id ) {
 				delete_transient( 'wp_mcp_sess_' . md5( $session_id ) );
 			}
-			return new \WP_REST_Response( [ 'closed' => true ], 200 );
+			return $this->apply_cors_headers( new \WP_REST_Response( [ 'closed' => true ], 200 ) );
 		}
 
 		if ( 'GET' === $method ) {
 			// Lightweight capability probe / server info for HTTP GET clients.
-			return new \WP_REST_Response(
-				[
-					'name'            => 'rickmcp',
-					'version'         => WP_MCP_VERSION,
-					'protocolVersion' => Server::PROTOCOL_VERSION,
-					'transport'       => 'streamable-http',
-					'status'          => 'ready',
-				],
-				200
+			return $this->apply_cors_headers(
+				new \WP_REST_Response(
+					[
+						'name'            => 'rickmcp',
+						'version'         => WP_MCP_VERSION,
+						'protocolVersion' => Server::PROTOCOL_VERSION,
+						'transport'       => 'streamable-http',
+						'status'          => 'ready',
+					],
+					200
+				)
 			);
 		}
 
@@ -273,7 +319,7 @@ class RestController {
 		$response     = $this->server->handle_payload( $payload, $auth_context );
 
 		if ( null === $response ) {
-			return new \WP_REST_Response( null, 202 );
+			return $this->apply_cors_headers( new \WP_REST_Response( null, 202 ) );
 		}
 
 		if ( '' === $session_id && is_array( $payload ) && 'initialize' === ( $payload['method'] ?? '' ) ) {
@@ -286,7 +332,7 @@ class RestController {
 			$rest_response->header( 'Mcp-Session-Id', $session_id );
 		}
 
-		return $rest_response;
+		return $this->apply_cors_headers( $rest_response );
 	}
 
 	/**
@@ -317,6 +363,15 @@ class RestController {
 		// Short-lived SSE poll loop safe for PHP-FPM hosts (max ~15s per connection).
 		$iterations = 0;
 		while ( $iterations < 30 && ! connection_aborted() ) {
+			// Periodic ping comment to keep connection alive through Cloudflare / proxies.
+			if ( $iterations > 0 && 0 === ( $iterations % 10 ) ) {
+				echo ": ping\n\n";
+				if ( ob_get_level() > 0 ) {
+					@ob_flush(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				}
+				flush();
+			}
+
 			$queue_key = 'wp_mcp_sse_q_' . md5( $session_id );
 			$queue     = get_transient( $queue_key );
 			if ( is_array( $queue ) && ! empty( $queue ) ) {
@@ -483,7 +538,7 @@ class RestController {
 			$current['disabled_tools'] = array_values( array_unique( array_map( 'sanitize_key', $params['disabled_tools'] ) ) );
 		}
 
-		foreach ( [ 'allow_app_passwords', 'require_dry_run_for_bulk', 'enable_dynamic_rest', 'enable_snapshots', 'delete_data_on_uninstall' ] as $bool_key ) {
+		foreach ( [ 'allow_app_passwords', 'require_dry_run_for_bulk', 'enable_dynamic_rest', 'enable_snapshots', 'delete_data_on_uninstall', 'enforce_draft_only' ] as $bool_key ) {
 			if ( array_key_exists( $bool_key, $params ) ) {
 				$current[ $bool_key ] = (bool) $params[ $bool_key ];
 			}
@@ -497,9 +552,72 @@ class RestController {
 			$current['audit_retention_days'] = max( 7, min( 365, absint( $params['audit_retention_days'] ) ) );
 		}
 
+		if ( isset( $params['confirmation_ttl_minutes'] ) ) {
+			$current['confirmation_ttl_minutes'] = max( 1, min( 60, absint( $params['confirmation_ttl_minutes'] ) ) );
+		}
+
+		if ( isset( $params['max_upload_size_mb'] ) ) {
+			$current['max_upload_size_mb'] = max( 1, min( 100, absint( $params['max_upload_size_mb'] ) ) );
+		}
+
+		foreach ( [ 'global_ip_allowlist', 'allowed_cors_origins', 'security_alert_email', 'security_webhook_url', 'allowed_mime_types' ] as $str_key ) {
+			if ( isset( $params[ $str_key ] ) ) {
+				$current[ $str_key ] = sanitize_textarea_field( (string) $params[ $str_key ] );
+			}
+		}
+
 		update_option( 'wp_mcp_settings', $current, false );
 
 		return new \WP_REST_Response( [ 'saved' => true, 'settings' => $current ], 200 );
+	}
+
+	/**
+	 * Admin REST: export audit logs as CSV or JSON.
+	 *
+	 * @param \WP_REST_Request $request REST request.
+	 */
+	public function handle_admin_audit_export( \WP_REST_Request $request ): \WP_REST_Response {
+		$format = sanitize_key( (string) $request->get_param( 'format' ) ) ?: 'csv';
+		$limit  = max( 1, min( 2000, absint( $request->get_param( 'limit' ) ?: 500 ) ) );
+		$data   = $this->audit_logger->export_logs( $format, $limit );
+
+		if ( 'csv' === $format ) {
+			return new \WP_REST_Response(
+				[
+					'format'   => 'csv',
+					'content'  => $data,
+					'filename' => 'wp-mcp-audit-log-' . gmdate( 'Y-m-d' ) . '.csv',
+				],
+				200
+			);
+		}
+
+		return new \WP_REST_Response( [ 'format' => 'json', 'logs' => $data ], 200 );
+	}
+
+	/**
+	 * Admin REST: prune heavy snapshots while preserving audit event history.
+	 *
+	 * @param \WP_REST_Request $request REST request.
+	 */
+	public function handle_admin_prune_snapshots( \WP_REST_Request $request ): \WP_REST_Response {
+		$params = $request->get_json_params() ?: [];
+		$days   = isset( $params['days'] ) ? absint( $params['days'] ) : 30;
+		$pruned = $this->audit_logger->prune_snapshots( $days );
+
+		return new \WP_REST_Response(
+			[
+				'pruned'  => true,
+				'count'   => $pruned,
+				'message' => sprintf(
+					/* translators: 1: pruned snapshots count, 2: days */
+					__( 'Pruned snapshots for %1$d audit records older than %2$d days.', 'rickmcp' ),
+					$pruned,
+					$days
+				),
+			],
+			200
+		);
 	}
 
 	/**

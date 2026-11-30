@@ -1,0 +1,17 @@
+{
+  "slug": "jet-engine",
+  "name": "JetEngine Dynamic Content",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Dynamic Content",
+  "target_plugin": "JetEngine",
+  "target_plugin_file": "jet-engine/jet-engine.php",
+  "description": "Inspect and manage JetEngine Custom Post Types, Meta Fields, Taxonomies, and Relations.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\JetEngine\\Addon",
+  "tools": [
+    "wp_mcp_jetengine_list_cpt",
+    "wp_mcp_jetengine_get_meta_fields",
+    "wp_mcp_jetengine_update_meta"
+  ]
+}

@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-MCP Add-on: Advanced Custom Fields (ACF).
+ * RickMCP Add-on: Advanced Custom Fields (ACF).
  *
  * @package WpMcp\Addons\Packages\Acf
  */

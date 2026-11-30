@@ -1,0 +1,16 @@
+{
+  "slug": "woocommerce-subscriptions",
+  "name": "WooCommerce Subscriptions",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "WooCommerce",
+  "target_plugin": "WooCommerce Subscriptions",
+  "target_plugin_file": "woocommerce-subscriptions/woocommerce-subscriptions.php",
+  "description": "Inspect and manage recurring subscriptions (shop_subscription post type), renewal statuses, and customer plans with rollback snapshot.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\WooCommerceSubscriptions\\Addon",
+  "tools": [
+    "wp_mcp_wcs_list_subscriptions",
+    "wp_mcp_wcs_update_status"
+  ]
+}

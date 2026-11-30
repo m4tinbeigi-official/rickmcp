@@ -1,0 +1,16 @@
+{
+  "slug": "learndash",
+  "name": "LearnDash LMS",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "LMS & Education",
+  "target_plugin": "LearnDash LMS",
+  "target_plugin_file": "sfwd-lms/sfwd_lms.php",
+  "description": "Inspect LearnDash LMS courses (sfwd-courses), lessons, topics, quizzes, and learner progress.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\LearnDash\\Addon",
+  "tools": [
+    "wp_mcp_learndash_list_courses",
+    "wp_mcp_learndash_get_course_lessons"
+  ]
+}

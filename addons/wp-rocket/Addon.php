@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-MCP Add-on: WP Rocket.
+ * RickMCP Add-on: WP Rocket.
  *
  * @package WpMcp\Addons\Packages\WpRocket
  */

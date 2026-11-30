@@ -60,6 +60,7 @@ class Activator {
 				'woocommerce' => true,
 				'seo'         => true,
 				'discovery'   => true,
+				'abilities'   => true,
 				'addons'      => true,
 				'multisite'   => false,
 				'users'       => false,
@@ -74,6 +75,14 @@ class Activator {
 			'enable_snapshots'         => true,
 			'audit_retention_days'     => 90,
 			'delete_data_on_uninstall' => false,
+			'enforce_draft_only'       => false,
+			'confirmation_ttl_minutes' => 10,
+			'global_ip_allowlist'      => '',
+			'allowed_cors_origins'     => '',
+			'security_alert_email'     => '',
+			'security_webhook_url'     => '',
+			'max_upload_size_mb'       => 10,
+			'allowed_mime_types'       => 'image/jpeg,image/png,image/webp,image/gif',
 		];
 	}
 

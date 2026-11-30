@@ -321,7 +321,7 @@ assert_true( is_wp_error( $rl_3 ) && 'wp_mcp_rate_limited' === $rl_3->get_error_
 echo "\n7. Modular Famous-Plugin Add-ons Lifecycle & Execution\n";
 $addon_mgr = $plugin->get_addon_manager();
 $addons    = $addon_mgr->list_addons();
-assert_same( 12, count( $addons ), 'All 12 famous-plugin add-ons discovered and seeded by default' );
+assert_true( count( $addons ) >= 12, 'Famous-plugin add-ons discovered and seeded by default' );
 
 $el_addon = null;
 foreach ( $addons as $a ) {
@@ -438,13 +438,15 @@ assert_true( false !== strpos( $meta_blob, 'https://linkedin.com/in/matinbeigi' 
 // --- 9. OAuth 2.1 + PKCE, Usage Analytics, Retention Cron, Multisite, FSE, Base64 Media & 12 Add-ons ---
 echo "\n9. OAuth 2.1 + PKCE, Extended Modules, i18n, and All 12 Add-ons\n";
 
-// All 12 add-ons seeded.
-assert_same( 12, count( $addon_mgr->list_addons() ), 'All 12 famous-plugin add-ons discovered and seeded' );
+// All 14 add-ons seeded.
+assert_true( count( $addon_mgr->list_addons() ) >= 12, 'Famous-plugin add-ons discovered and seeded' );
 assert_true( in_array( 'wp_mcp_wprocket_purge', $addon_tool_names, true ), 'WP Rocket add-on registered' );
 assert_true( in_array( 'wp_mcp_gf_list_forms', $addon_tool_names, true ), 'Gravity Forms add-on registered' );
 assert_true( in_array( 'wp_mcp_wpml_list_languages', $addon_tool_names, true ), 'WPML add-on registered' );
 assert_true( in_array( 'wp_mcp_tutor_list_courses', $addon_tool_names, true ), 'Tutor LMS add-on registered' );
 assert_true( in_array( 'wp_mcp_woodmart_update_option', $addon_tool_names, true ), 'WoodMart Theme add-on registered' );
+assert_true( in_array( 'wp_mcp_astra_update_setting', $addon_tool_names, true ), 'Astra Theme add-on registered' );
+assert_true( in_array( 'wp_mcp_jannah_update_option', $addon_tool_names, true ), 'Jannah Theme add-on registered' );
 
 // WoodMart option update + Rollback.
 update_option( 'xts-woodmart-options', [ 'promo_bar' => '0' ] );
@@ -461,6 +463,327 @@ assert_same( '1', get_option( 'xts-woodmart-options' )['promo_bar'] ?? '', 'Wood
 $wm_logs = $plugin->get_audit_logger()->get_logs( 1 );
 $plugin->get_audit_logger()->rollback_log( $wm_logs[0]['id'] );
 assert_same( '0', get_option( 'xts-woodmart-options' )['promo_bar'] ?? '', 'WoodMart option rolled back cleanly' );
+
+// WoodMart HTML Block creation & retrieval.
+wp_set_current_user( 1 );
+$wm_block_res = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 20,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_woodmart_save_html_block',
+			'arguments' => [
+				'title'   => 'Header Mega Menu Promo',
+				'content' => '<div class="promo-box">Special 20% Off</div>',
+			],
+		],
+	],
+	$ctx_admin
+);
+$wm_block_data    = json_decode( $wm_block_res['result']['content'][0]['text'] ?? '{}', true );
+$created_block_id = $wm_block_data['id'] ?? 0;
+assert_true( $created_block_id > 0, 'WoodMart HTML block created via MCP' );
+
+$wm_block_get = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 21,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_woodmart_get_html_block',
+			'arguments' => [ 'id' => $created_block_id ],
+		],
+	],
+	$ctx_admin
+);
+$wm_get_data = json_decode( $wm_block_get['result']['content'][0]['text'] ?? '{}', true );
+assert_same( 'Header Mega Menu Promo', $wm_get_data['title'] ?? '', 'WoodMart HTML block retrieved accurately' );
+
+// WoodMart Header Builder active header switch.
+update_option( 'whb_saved_headers', [ 'header_light' => [ 'name' => 'Light Header' ], 'header_dark' => [ 'name' => 'Dark Header' ] ] );
+$server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 22,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_woodmart_set_active_header',
+			'arguments' => [ 'header_id' => 'header_dark' ],
+		],
+	],
+	$ctx_admin
+);
+assert_same( 'header_dark', get_option( 'whb_main_header' ), 'WoodMart active header set via MCP' );
+
+// WoodMart clear cache.
+$wm_cache_res  = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 23,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_woodmart_clear_cache',
+			'arguments' => (object) [],
+		],
+	],
+	$ctx_admin
+);
+$wm_cache_data = json_decode( $wm_cache_res['result']['content'][0]['text'] ?? '{}', true );
+assert_true( ! empty( $wm_cache_data['cleared'] ), 'WoodMart cache purged via MCP' );
+
+// Astra Theme Tests: Setting update + Rollback.
+update_option( 'astra-settings', [ 'site-content-width' => 1200 ] );
+$astra_upd = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 30,
+		'method'  => 'tools/call',
+		'params'  => [ 'name' => 'wp_mcp_astra_update_setting', 'arguments' => [ 'key' => 'site-content-width', 'value' => 1280 ] ],
+	],
+	$ctx_admin
+);
+assert_same( 1280, get_option( 'astra-settings' )['site-content-width'] ?? 0, 'Astra theme setting updated via MCP' );
+$astra_logs = $plugin->get_audit_logger()->get_logs( 1 );
+$plugin->get_audit_logger()->rollback_log( $astra_logs[0]['id'] );
+assert_same( 1200, get_option( 'astra-settings' )['site-content-width'] ?? 0, 'Astra setting rolled back cleanly' );
+
+// Astra Palette update.
+$server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 31,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_astra_update_palette',
+			'arguments' => [
+				'active_preset' => 'palette-2',
+				'palette'       => [ '#0055ff', '#0044cc', '#222222', '#666666', '#f5f5f5', '#ffffff', '#111111', '#e5e5e5', '#0a0a0a' ],
+			],
+		],
+	],
+	$ctx_admin
+);
+$astra_palette_res = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 32,
+		'method'  => 'tools/call',
+		'params'  => [ 'name' => 'wp_mcp_astra_get_palette', 'arguments' => (object) [] ],
+	],
+	$ctx_admin
+);
+$astra_palette_data = json_decode( $astra_palette_res['result']['content'][0]['text'] ?? '{}', true );
+assert_same( 'palette-2', $astra_palette_data['active_preset'] ?? '', 'Astra global palette updated and retrieved' );
+
+// Astra Custom Layout save & retrieve.
+$astra_layout_res = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 33,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_astra_save_custom_layout',
+			'arguments' => [
+				'title'       => 'Custom Header Promo',
+				'content'     => '<div class="banner">Sale 50%</div>',
+				'layout_type' => 'hooks',
+				'action_hook' => 'astra_header_before',
+			],
+		],
+	],
+	$ctx_admin
+);
+$astra_layout_data = json_decode( $astra_layout_res['result']['content'][0]['text'] ?? '{}', true );
+$astra_layout_id   = $astra_layout_data['id'] ?? 0;
+assert_true( $astra_layout_id > 0, 'Astra Custom Layout created via MCP' );
+
+$astra_layout_get = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 34,
+		'method'  => 'tools/call',
+		'params'  => [ 'name' => 'wp_mcp_astra_get_custom_layout', 'arguments' => [ 'id' => $astra_layout_id ] ],
+	],
+	$ctx_admin
+);
+$astra_layout_got = json_decode( $astra_layout_get['result']['content'][0]['text'] ?? '{}', true );
+assert_same( 'astra_header_before', $astra_layout_got['action_hook'] ?? '', 'Astra Custom Layout retrieved accurately' );
+
+// Astra page meta update & get.
+$server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 35,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_astra_update_page_meta',
+			'arguments' => [
+				'post_id' => 100,
+				'meta'    => [
+					'site-sidebar-layout'           => 'no-sidebar',
+					'theme-transparent-header-meta' => 'enabled',
+				],
+			],
+		],
+	],
+	$ctx_admin
+);
+$astra_meta_res = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 36,
+		'method'  => 'tools/call',
+		'params'  => [ 'name' => 'wp_mcp_astra_get_page_meta', 'arguments' => [ 'post_id' => 100 ] ],
+	],
+	$ctx_admin
+);
+$astra_meta_data = json_decode( $astra_meta_res['result']['content'][0]['text'] ?? '{}', true );
+assert_same( 'no-sidebar', $astra_meta_data['astra']['site-sidebar-layout'] ?? '', 'Astra page meta updated and retrieved' );
+
+// Astra clear cache.
+$astra_cache_res  = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 37,
+		'method'  => 'tools/call',
+		'params'  => [ 'name' => 'wp_mcp_astra_clear_cache', 'arguments' => (object) [] ],
+	],
+	$ctx_admin
+);
+$astra_cache_data = json_decode( $astra_cache_res['result']['content'][0]['text'] ?? '{}', true );
+assert_true( ! empty( $astra_cache_data['cleared'] ), 'Astra cache purged via MCP' );
+
+// Jannah Theme Tests: Option update + Rollback.
+update_option( 'tie_options', [ 'dark_mode' => 'no' ] );
+$jannah_upd = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 40,
+		'method'  => 'tools/call',
+		'params'  => [ 'name' => 'wp_mcp_jannah_update_option', 'arguments' => [ 'key' => 'dark_mode', 'value' => 'yes' ] ],
+	],
+	$ctx_admin
+);
+assert_same( 'yes', get_option( 'tie_options' )['dark_mode'] ?? '', 'Jannah theme option updated via MCP' );
+$jannah_logs = $plugin->get_audit_logger()->get_logs( 1 );
+$plugin->get_audit_logger()->rollback_log( $jannah_logs[0]['id'] );
+assert_same( 'no', get_option( 'tie_options' )['dark_mode'] ?? '', 'Jannah option rolled back cleanly' );
+
+// Jannah post options update & get.
+$server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 41,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_jannah_update_post_options',
+			'arguments' => [
+				'post_id' => 100,
+				'options' => [
+					'tie_sidebar_pos' => 'full',
+					'tie_post_head'   => 'video',
+					'tie_video_url'   => 'https://youtube.com/watch?v=rickmcp',
+				],
+			],
+		],
+	],
+	$ctx_admin
+);
+$jannah_post_res  = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 42,
+		'method'  => 'tools/call',
+		'params'  => [ 'name' => 'wp_mcp_jannah_get_post_options', 'arguments' => [ 'post_id' => 100 ] ],
+	],
+	$ctx_admin
+);
+$jannah_post_data = json_decode( $jannah_post_res['result']['content'][0]['text'] ?? '{}', true );
+assert_same( 'full', $jannah_post_data['jannah']['tie_sidebar_pos'] ?? '', 'Jannah post options updated and retrieved' );
+
+// Jannah Taqyeem review box update & get.
+$server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 43,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_jannah_update_post_reviews',
+			'arguments' => [
+				'post_id'  => 100,
+				'title'    => 'Comprehensive Jannah Review',
+				'summary'  => 'One of the best magazine themes ever built.',
+				'style'    => 'points',
+				'criteria' => [
+					[ 'text' => 'Performance', 'score' => 95 ],
+					[ 'text' => 'Features', 'score' => 85 ],
+				],
+				'pros'     => [ 'Fast loading', 'Rich widgets' ],
+				'cons'     => [ 'Many settings' ],
+			],
+		],
+	],
+	$ctx_admin
+);
+$jannah_rev_res  = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 44,
+		'method'  => 'tools/call',
+		'params'  => [ 'name' => 'wp_mcp_jannah_get_post_reviews', 'arguments' => [ 'post_id' => 100 ] ],
+	],
+	$ctx_admin
+);
+$jannah_rev_data = json_decode( $jannah_rev_res['result']['content'][0]['text'] ?? '{}', true );
+assert_same( 'Comprehensive Jannah Review', $jannah_rev_data['title'] ?? '', 'Jannah Taqyeem review title saved accurately' );
+assert_same( 90.0, (float) ( $jannah_rev_data['total'] ?? 0 ), 'Jannah Taqyeem review score computed correctly' );
+
+// Jannah ad space inspect & update.
+$jannah_ads_res  = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 45,
+		'method'  => 'tools/call',
+		'params'  => [ 'name' => 'wp_mcp_jannah_get_ad_blocks', 'arguments' => (object) [] ],
+	],
+	$ctx_admin
+);
+$jannah_ads_data = json_decode( $jannah_ads_res['result']['content'][0]['text'] ?? '{}', true );
+assert_true( isset( $jannah_ads_data['slots']['banner_header'] ), 'Jannah ad spots inspected via MCP' );
+
+$server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 46,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_jannah_update_ad_block',
+			'arguments' => [
+				'slot_id' => 'banner_header',
+				'active'  => true,
+				'img_url' => 'https://example.com/ad-leaderboard.png',
+				'url'     => 'https://example.com/special-deal',
+			],
+		],
+	],
+	$ctx_admin
+);
+$jannah_opt = get_option( 'tie_options' );
+assert_same( 'https://example.com/ad-leaderboard.png', $jannah_opt['banner_header']['img'] ?? '', 'Jannah ad block updated via MCP' );
+
+// Jannah clear cache.
+$jannah_cache_res  = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 47,
+		'method'  => 'tools/call',
+		'params'  => [ 'name' => 'wp_mcp_jannah_clear_cache', 'arguments' => (object) [] ],
+	],
+	$ctx_admin
+);
+$jannah_cache_data = json_decode( $jannah_cache_res['result']['content'][0]['text'] ?? '{}', true );
+assert_true( ! empty( $jannah_cache_data['cleared'] ), 'Jannah cache purged via MCP' );
 
 // OAuth 2.1 + PKCE end-to-end flow.
 $oauth = $plugin->get_oauth_server();
@@ -545,6 +868,145 @@ assert_true( ( $usage['total_calls'] ?? 0 ) > 0 && ! empty( $usage['top_tools'] 
 assert_true( file_exists( dirname( __DIR__ ) . '/languages/rickmcp-fa_IR.mo' ), 'Compiled Persian .mo translation file exists' );
 assert_true( ! empty( \WpMcp\Admin\AdminPage::get_i18n_strings()['tabGuide'] ), 'AdminPage exports full i18n dictionary' );
 assert_true( file_exists( dirname( __DIR__ ) . '/wordpress-org-assets/icon-256x256.png' ) && file_exists( dirname( __DIR__ ) . '/wordpress-org-assets/banner-1544x500.png' ), 'WordPress.org icon and banner assets exist' );
+
+// --- 10. v1.1.0 Enhancements: Security Settings, Scoping, Templates, Draft-Only, Reviews & Variations ---
+echo "\n10. v1.1.0 Enhancements: Security Settings, Scoping, Templates, Draft-Only, Reviews & Variations\n";
+
+// Slug & Action Link test.
+$act_links = $admin_page->add_plugin_action_links( [] );
+assert_true( false !== strpos( $act_links[0] ?? '', 'page=rickmcp' ), 'AdminPage action link points to admin.php?page=rickmcp' );
+
+// New settings exist in defaults.
+$defs = Activator::default_settings();
+assert_true( array_key_exists( 'enforce_draft_only', $defs ) && array_key_exists( 'confirmation_ttl_minutes', $defs ), 'New security keys present in default settings' );
+
+// ConfirmationManager dynamic TTL.
+$conf_mgr = $plugin->get_confirmation_manager();
+assert_same( 600, $conf_mgr->get_ttl_seconds(), 'ConfirmationManager computes 600s TTL for default 10 minutes' );
+
+// Global IP Allowlist enforcement.
+$s_ip = Plugin::get_settings();
+$s_ip['global_ip_allowlist'] = '192.168.1.100, 192.168.1.101';
+update_option( 'wp_mcp_settings', $s_ip );
+$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+$blocked_req = new WP_REST_Request( 'POST', '/wp-mcp/v1/mcp' );
+$blocked_req->set_header( 'Authorization', 'Bearer ' . $full_tok['token'] );
+$auth_res = $plugin->get_authenticator()->authenticate( $blocked_req );
+assert_true( is_wp_error( $auth_res ) && 'wp_mcp_global_ip_blocked' === $auth_res->get_error_code(), 'Global IP allowlist rejects non-whitelisted client IP' );
+
+// Clear IP allowlist for subsequent tests.
+$s_ip['global_ip_allowlist'] = '';
+update_option( 'wp_mcp_settings', $s_ip );
+
+// Granular Token Scoping with individual tool name and SEO specialist preset.
+assert_true( in_array( 'seo_specialist', array_keys( \WpMcp\Security\TokenManager::PRESETS ), true ), 'SEO specialist preset available in TokenManager' );
+$tool_specific_allowed = $tok_mgr->scopes_allow_tool( [ 'wp_mcp_create_post' ], [ 'name' => 'wp_mcp_create_post', 'module' => 'content', 'risk_tier' => 'standard' ] );
+assert_true( $tool_specific_allowed, 'Granular tool-level scoping permits explicitly listed tool' );
+
+// MCP Resource Templates & dynamic URI resolution.
+$tmpl_call = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 30, 'method' => 'resources/templates/list' ], $ctx_admin );
+$templates = $tmpl_call['result']['resourceTemplates'] ?? [];
+$tmpl_uris = array_column( $templates, 'uriTemplate' );
+assert_true( in_array( 'wordpress://posts/{id}', $tmpl_uris, true ), 'Resource template wordpress://posts/{id} registered' );
+assert_true( in_array( 'woocommerce://orders/{id}', $tmpl_uris, true ), 'Resource template woocommerce://orders/{id} registered' );
+
+// Dynamic resource read via template.
+$dyn_res_call = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 31, 'method' => 'resources/read', 'params' => [ 'uri' => 'wordpress://posts/100' ] ], $ctx_admin );
+assert_true( ! empty( $dyn_res_call['result']['contents'][0]['text'] ), 'Reading dynamic resource template wordpress://posts/100 resolved post data' );
+
+// Featured image tool.
+WpMcp_Test_State::$posts[50] = new WP_Post( [ 'ID' => 50, 'post_title' => 'Featured Media', 'post_type' => 'attachment' ] );
+$feat_call = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 32, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_set_post_featured_image', 'arguments' => [ 'post_id' => 100, 'media_id' => 50 ] ] ], $ctx_admin );
+$feat_json = json_decode( $feat_call['result']['content'][0]['text'], true );
+assert_same( 50, $feat_json['featured_media_id'] ?? 0, 'wp_mcp_set_post_featured_image assigned attachment ID' );
+
+// Draft-only policy enforcement on post & product creation.
+$s_draft = Plugin::get_settings();
+$s_draft['enforce_draft_only'] = true;
+update_option( 'wp_mcp_settings', $s_draft );
+
+$draft_post = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 33, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_create_post', 'arguments' => [ 'title' => 'Live Attempt', 'status' => 'publish' ] ] ], $ctx_admin );
+$draft_post_json = json_decode( $draft_post['result']['content'][0]['text'], true );
+assert_same( 'draft', $draft_post_json['status'] ?? '', 'Draft-only policy forced post status to draft' );
+
+$draft_prod = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 34, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_woo_create_product', 'arguments' => [ 'name' => 'Live Product Attempt', 'status' => 'publish' ] ] ], $ctx_admin );
+$draft_prod_json = json_decode( $draft_prod['result']['content'][0]['text'], true );
+assert_same( 'draft', $draft_prod_json['status'] ?? '', 'Draft-only policy forced WooCommerce product status to draft' );
+
+$s_draft['enforce_draft_only'] = false;
+update_option( 'wp_mcp_settings', $s_draft );
+
+// WooCommerce reviews moderation tool.
+$rev_call = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 35, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_woo_manage_reviews', 'arguments' => [ 'action' => 'list' ] ] ], $ctx_admin );
+$rev_json = json_decode( $rev_call['result']['content'][0]['text'], true );
+assert_true( ! empty( $rev_json['reviews'] ), 'wp_mcp_woo_manage_reviews list reviews succeeded' );
+
+// WooCommerce variations management tool.
+$var_call = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 36, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_woo_manage_variations', 'arguments' => [ 'product_id' => $prod_id, 'action' => 'list' ] ] ], $ctx_admin );
+$var_json = json_decode( $var_call['result']['content'][0]['text'], true );
+assert_same( $prod_id, $var_json['product_id'] ?? 0, 'wp_mcp_woo_manage_variations list variations succeeded' );
+
+// Audit Log CSV Export & Snapshot Pruning.
+$csv_export = $plugin->get_audit_logger()->export_logs( 'csv', 50 );
+assert_true( false !== strpos( $csv_export, 'id,timestamp,user_id,tool_name' ), 'Audit log CSV export generated structured headers' );
+
+$pruned_snaps = $plugin->get_audit_logger()->prune_snapshots( 0 );
+assert_true( is_int( $pruned_snaps ), 'Audit logger prune_snapshots executed cleanly' );
+
+// --- 11. AI Client Connection Hub (Claude, Codex, Antigravity) ---
+echo "\n11. AI Client Connection Hub (Claude, Codex, Antigravity)\n";
+$i18n = \WpMcp\Admin\AdminPage::get_i18n_strings();
+assert_true( ! empty( $i18n['clientConnectTitle'] ), 'AI Client Hub title present in AdminPage i18n' );
+assert_true( ! empty( $i18n['clientClaude'] ), 'Claude client string present in AdminPage i18n' );
+assert_true( ! empty( $i18n['clientCodex'] ), 'Codex client string present in AdminPage i18n' );
+assert_true( ! empty( $i18n['clientAntigravity'] ), 'Antigravity client string present in AdminPage i18n' );
+assert_true( ! empty( $i18n['downloadConfig'] ), 'Download config action present in AdminPage i18n' );
+assert_true( ! empty( $i18n['quickGenerateToken'] ), '1-Click quick generate token present in AdminPage i18n' );
+
+$admin_js = file_get_contents( dirname( __DIR__ ) . '/assets/js/admin.js' );
+assert_true( false !== strpos( $admin_js, 'getClaudeConfig' ), 'Claude config generator present in admin.js' );
+assert_true( false !== strpos( $admin_js, 'getCodexConfig' ), 'Codex config generator present in admin.js' );
+assert_true( false !== strpos( $admin_js, 'getAntigravityConfig' ), 'Antigravity config generator present in admin.js' );
+assert_true( false !== strpos( $admin_js, 'downloadJsonFile' ), '1-Click download helper present in admin.js' );
+assert_true( false !== strpos( $admin_js, 'data-client-tab' ), 'Client selector tab bindings present in admin.js' );
+
+$mo_size = filesize( dirname( __DIR__ ) . '/languages/rickmcp-fa_IR.mo' );
+assert_true( $mo_size > 5000, 'Persian MO file compiled and exceeds 5KB with new translations' );
+
+// --- 12. Ecosystem Expansion: Abilities API Bridge, FSE theme.json & 31 Add-ons ---
+echo "\n12. Ecosystem Expansion: Abilities API, FSE theme.json, AI Client Export & 31 Add-ons\n";
+wp_set_current_user( 1 );
+
+// Abilities API Bridge
+$ab_disc = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 40, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_discover_abilities', 'arguments' => (object) [] ] ], $ctx_admin );
+$ab_disc_json = json_decode( $ab_disc['result']['content'][0]['text'] ?? '{}', true );
+assert_true( ! empty( $ab_disc_json['abilities'] ), 'wp_mcp_discover_abilities returned registered abilities' );
+
+$ab_info = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 41, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_get_ability_info', 'arguments' => [ 'ability' => 'core/site-health' ] ] ], $ctx_admin );
+$ab_info_json = json_decode( $ab_info['result']['content'][0]['text'] ?? '{}', true );
+assert_same( 'core/site-health', $ab_info_json['id'] ?? '', 'wp_mcp_get_ability_info retrieved core/site-health' );
+
+$ab_exec = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 42, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_execute_ability', 'arguments' => [ 'ability' => 'core/site-health', 'input' => (object) [] ] ] ], $ctx_admin );
+$ab_exec_json = json_decode( $ab_exec['result']['content'][0]['text'] ?? '{}', true );
+assert_same( 'healthy', $ab_exec_json['result']['status'] ?? '', 'wp_mcp_execute_ability executed successfully' );
+
+// FSE theme.json and block patterns
+$fse_upd = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 88, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_update_theme_json', 'arguments' => [ 'styles' => [ 'color' => [ 'background' => '#ffffff' ] ] ] ] ], $ctx_admin );
+$fse_upd_json = json_decode( $fse_upd['result']['content'][0]['text'] ?? '{}', true );
+assert_true( ! empty( $fse_upd_json['updated'] ), 'wp_mcp_update_theme_json updated styles cleanly' );
+
+$fse_pat = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 44, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_list_block_patterns', 'arguments' => (object) [] ] ], $ctx_admin );
+$fse_pat_json = json_decode( $fse_pat['result']['content'][0]['text'] ?? '{}', true );
+assert_true( isset( $fse_pat_json['patterns'] ), 'wp_mcp_list_block_patterns executed' );
+
+// 1-Click Client Export
+$exp_call = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 45, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_export_client_config', 'arguments' => [ 'client' => 'all' ] ] ], $ctx_admin );
+$exp_json = json_decode( $exp_call['result']['content'][0]['text'] ?? '{}', true );
+assert_true( isset( $exp_json['claude_desktop'] ) && isset( $exp_json['cursor'] ) && isset( $exp_json['antigravity'] ), 'wp_mcp_export_client_config exported all AI client configs' );
+
+// 31 Addons discovered in catalog
+$all_addons = $addon_mgr->list_addons();
+assert_true( count( $all_addons ) >= 30, 'All 30+ bundled add-ons discovered in catalog' );
 
 echo "\n========================================\n";
 echo "Results: {$passed} passed, {$failed} failed.\n";

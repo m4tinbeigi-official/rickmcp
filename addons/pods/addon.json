@@ -1,0 +1,17 @@
+{
+  "slug": "pods",
+  "name": "Pods Framework",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Custom Fields",
+  "target_plugin": "Pods Framework",
+  "target_plugin_file": "pods/init.php",
+  "description": "Inspect Pods custom post types, taxonomies, and manage custom fields with snapshot rollback.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Pods\\Addon",
+  "tools": [
+    "wp_mcp_pods_list_types",
+    "wp_mcp_pods_get_fields",
+    "wp_mcp_pods_save_field"
+  ]
+}

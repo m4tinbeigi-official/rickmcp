@@ -1,0 +1,17 @@
+{
+  "slug": "bricks-builder",
+  "name": "Bricks Builder",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Page Builders",
+  "target_plugin": "Bricks Builder",
+  "target_plugin_file": "bricks/style.css",
+  "description": "Inspect and update Bricks Builder JSON element trees, page structures, and templates with rollback snapshot.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\BricksBuilder\\Addon",
+  "tools": [
+    "wp_mcp_bricks_get_page_elements",
+    "wp_mcp_bricks_update_elements",
+    "wp_mcp_bricks_list_templates"
+  ]
+}

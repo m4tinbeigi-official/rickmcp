@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Manages installation state, activation, and removal of bundled WP-MCP add-ons.
+ * Manages installation state, activation, and removal of bundled RickMCP add-ons.
  */
 class AddonManager {
 

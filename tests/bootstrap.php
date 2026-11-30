@@ -160,6 +160,11 @@ class WP_Query {
 	}
 }
 
+function get_posts( array $args = [] ): array {
+	$q = new WP_Query( $args );
+	return $q->posts;
+}
+
 class WP_REST_Request {
 	private string $method;
 	private string $route;
@@ -245,8 +250,19 @@ class WpMcp_Stub_Wpdb {
 
 	public function prepare( string $query, ...$args ): string {
 		foreach ( $args as $arg ) {
-			$replacement = is_int( $arg ) ? (string) $arg : "'" . addslashes( (string) $arg ) . "'";
-			$query       = preg_replace( '/%[ds]/', $replacement, $query, 1 );
+			$query = preg_replace_callback(
+				'/%([ids])/',
+				static function ( array $matches ) use ( $arg ): string {
+					if ( 'i' === $matches[1] ) {
+						return '`' . str_replace( '`', '``', (string) $arg ) . '`';
+					}
+					return 'd' === $matches[1] || is_int( $arg )
+						? (string) (int) $arg
+						: "'" . addslashes( (string) $arg ) . "'";
+				},
+				$query,
+				1
+			);
 		}
 		return $query;
 	}
@@ -363,7 +379,7 @@ function trailingslashit( string $s ): string { return rtrim( $s, '/\\' ) . '/';
 function wp_unslash( $val ) { return is_string( $val ) ? stripslashes( $val ) : $val; }
 function wp_slash( $val ) { return $val; }
 function sanitize_text_field( string $str ): string { return trim( strip_tags( $str ) ); }
-function sanitize_textarea_field( string $str ): string { return trim( strip_tags( $str ) ); }
+if ( ! function_exists( 'sanitize_textarea_field' ) ) { function sanitize_textarea_field( string $str ): string { return trim( strip_tags( $str ) ); } }
 function sanitize_key( string $key ): string { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) ); }
 function sanitize_title( string $title ): string { return trim( preg_replace( '/[^a-z0-9\-]+/', '-', strtolower( $title ) ), '-' ); }
 function sanitize_user( string $u ): string { return preg_replace( '/[^a-zA-Z0-9_\.\-@ ]/', '', $u ); }
@@ -503,6 +519,36 @@ function get_post_status( int $id ) { return WpMcp_Test_State::$posts[ $id ]->po
 function get_permalink( int $id ): string { return 'https://example.com/?p=' . $id; }
 function get_post_thumbnail_id( int $id ): int { return (int) get_post_meta( $id, '_thumbnail_id', true ); }
 function set_post_thumbnail( int $id, int $thumb ): bool { return update_post_meta( $id, '_thumbnail_id', $thumb ); }
+function delete_post_thumbnail( int $id ): bool { return delete_post_meta( $id, '_thumbnail_id' ); }
+function wp_get_attachment_image_url( int $id, string $size = 'thumbnail' ): string { return 'https://example.com/wp-content/uploads/' . $id . '.jpg'; }
+function get_comments( array $args = [] ): array {
+	return [
+		(object) [
+			'comment_ID'      => 10,
+			'comment_post_ID' => $args['post_id'] ?? 100,
+			'comment_author'  => 'Customer',
+			'comment_content' => 'Great product!',
+			'comment_approved'=> '1',
+			'comment_date'    => '2026-11-30 12:00:00',
+		],
+	];
+}
+function get_comment( int $id ) {
+	return (object) [
+		'comment_ID'      => $id,
+		'comment_post_ID' => 100,
+		'comment_author'  => 'Customer',
+		'comment_content' => 'Great product!',
+		'comment_approved'=> '1',
+		'comment_date'    => '2026-11-30 12:00:00',
+	];
+}
+function wp_set_comment_status( int $id, string $status ): bool { return true; }
+function wp_insert_comment( array $args ): int { return 99; }
+function get_comment_meta( int $id, string $key, bool $single = false ) {
+	if ( 'rating' === $key ) { return 5; }
+	return $single ? '' : [];
+}
 function wp_set_post_tags( int $id, array $tags ): void {}
 function wp_set_post_categories( int $id, array $cats, bool $append = false ): void {}
 function get_post_meta( int $id, string $key = '', bool $single = false ) {
@@ -526,6 +572,14 @@ function taxonomy_exists( string $t ): bool { return in_array( $t, [ 'category',
 function get_post_types( array $args = [], string $output = 'names' ): array { return [ 'post' => (object) [ 'label' => 'Posts', 'hierarchical' => false ] ]; }
 function get_taxonomies( array $args = [], string $output = 'names' ): array { return [ 'category' => (object) [ 'label' => 'Categories', 'hierarchical' => true ] ]; }
 function wp_http_validate_url( string $url ) { return $url; }
+class WP_Theme {
+	public function get_template(): string { return (string) get_option( 'template', 'astra' ); }
+	public function get_stylesheet(): string { return (string) get_option( 'stylesheet', 'astra' ); }
+	public function get( string $header ): string { return ''; }
+}
+function wp_get_theme( $stylesheet = null, $theme_root = null ): WP_Theme {
+	return new WP_Theme();
+}
 function get_plugins(): array {
 	return [
 		'wp-mcp/wp-mcp.php'           => [ 'Name' => 'WP-MCP', 'Version' => '1.0.0' ],
@@ -701,6 +755,42 @@ class GFAPI {
 define( 'ICL_SITEPRESS_VERSION', '4.6.13' );
 define( 'TUTOR_VERSION', '2.7.5' );
 define( 'WOODMART_CORE_VERSION', '1.0.44' );
+define( 'ASTRA_THEME_VERSION', '4.8.0' );
+define( 'TIELABS_JANNAH_VERSION', '6.2.0' );
+
+class Astra_Minify {
+	public static function refresh_assets(): void {}
+}
+
+class TIELABS_HELPER {
+	public static function clear_transients(): void {}
+}
+
+function sanitize_hex_color( string $color ): ?string {
+	if ( '' === $color ) {
+		return '';
+	}
+	if ( preg_match( '|^#([A-Fa-f0-9]{3}){1,2}$|', $color ) ) {
+		return $color;
+	}
+	return null;
+}
+
+function get_theme_mod( string $name, $default = false ) {
+	$theme = get_option( 'stylesheet', 'astra' );
+	$mods  = get_option( "theme_mods_{$theme}", [] );
+	return is_array( $mods ) && array_key_exists( $name, $mods ) ? $mods[ $name ] : $default;
+}
+
+function set_theme_mod( string $name, $value ): bool {
+	$theme = get_option( 'stylesheet', 'astra' );
+	$mods  = get_option( "theme_mods_{$theme}", [] );
+	if ( ! is_array( $mods ) ) {
+		$mods = [];
+	}
+	$mods[ $name ] = $value;
+	return update_option( "theme_mods_{$theme}", $mods );
+}
 
 function sanitize_file_name( string $name ): string { return preg_replace( '/[^a-zA-Z0-9\._\-]/', '', $name ); }
 function wp_upload_bits( string $name, $dep, string $bits ): array {

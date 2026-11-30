@@ -1,0 +1,16 @@
+{
+  "slug": "spectra",
+  "name": "Spectra WordPress Gutenberg Blocks",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Page Builders",
+  "target_plugin": "Spectra",
+  "target_plugin_file": "ultimate-addons-for-gutenberg/ultimate-addons-for-gutenberg.php",
+  "description": "Inspect Spectra settings, block options, and regenerate CSS/asset cache.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Spectra\\Addon",
+  "tools": [
+    "wp_mcp_spectra_get_settings",
+    "wp_mcp_spectra_regenerate_assets"
+  ]
+}

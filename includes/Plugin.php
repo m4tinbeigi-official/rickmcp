@@ -15,6 +15,7 @@ use WpMcp\Cli\Commands;
 use WpMcp\Mcp\Registry;
 use WpMcp\Mcp\RestController;
 use WpMcp\Mcp\Server;
+use WpMcp\Modules\AbilitiesBridgeModule;
 use WpMcp\Modules\ContentModule;
 use WpMcp\Modules\DiscoveryModule;
 use WpMcp\Modules\MediaModule;
@@ -38,7 +39,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Singleton orchestrator wiring all WP-MCP services and modules.
+ * Singleton orchestrator wiring all RickMCP services and modules.
  */
 final class Plugin {
 
@@ -204,11 +205,12 @@ final class Plugin {
 			new SystemModule(),
 			new PluginsModule(),
 			new DiscoveryModule(),
+			new AbilitiesBridgeModule(),
 			new MultisiteModule(),
 		];
 
 		/**
-		 * Filter the list of module instances loaded by WP-MCP.
+		 * Filter the list of module instances loaded by RickMCP.
 		 *
 		 * @param ModuleInterface[] $modules Registered modules.
 		 */
@@ -295,5 +297,46 @@ final class Plugin {
 
 	public function get_oauth_server(): OAuthServer {
 		return $this->oauth_server;
+	}
+
+	/**
+	 * Send high-priority security alert via email and/or webhook.
+	 *
+	 * @param string $title   Alert title.
+	 * @param string $details Detailed event description or context.
+	 */
+	public static function send_security_alert( string $title, string $details ): void {
+		$settings = self::get_settings();
+		$email    = trim( (string) ( $settings['security_alert_email'] ?? '' ) );
+		$webhook  = trim( (string) ( $settings['security_webhook_url'] ?? '' ) );
+
+		if ( '' !== $email && is_email( $email ) && function_exists( 'wp_mail' ) ) {
+			$site_name = function_exists( 'get_bloginfo' ) ? get_bloginfo( 'name' ) : 'WordPress';
+			$subject   = sprintf( '[%s Security Alert] %s', $site_name, $title );
+			$body      = $title . "\n\n" . $details . "\n\nTime: " . gmdate( 'Y-m-d H:i:s' ) . ' UTC';
+			wp_mail( $email, $subject, $body );
+		}
+
+		if ( '' !== $webhook && function_exists( 'wp_remote_post' ) ) {
+			$site_name = function_exists( 'get_bloginfo' ) ? get_bloginfo( 'name' ) : 'WordPress';
+			$site_url  = function_exists( 'home_url' ) ? home_url() : '';
+			wp_remote_post(
+				$webhook,
+				[
+					'timeout' => 5,
+					'headers' => [ 'Content-Type' => 'application/json' ],
+					'body'    => (string) wp_json_encode(
+						[
+							'event'     => 'rickmcp_security_alert',
+							'site'      => $site_name,
+							'site_url'  => $site_url,
+							'title'     => $title,
+							'details'   => $details,
+							'timestamp' => gmdate( 'c' ),
+						]
+					),
+				]
+			);
+		}
 	}
 }

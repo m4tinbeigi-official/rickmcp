@@ -75,7 +75,7 @@ class Guard {
 				'wp_mcp_module_disabled',
 				sprintf(
 					/* translators: %s: module name */
-					__( 'Module "%s" is disabled. Enable it in WP-MCP settings to use this tool.', 'rickmcp' ),
+					__( 'Module "%s" is disabled. Enable it in RickMCP settings to use this tool.', 'rickmcp' ),
 					$module
 				)
 			);
@@ -136,7 +136,7 @@ class Guard {
 				'status'             => 'dry_run_preview',
 				'requires_approval'  => true,
 				'confirmation_token' => $token,
-				'expires_in_seconds' => ConfirmationManager::TTL_SECONDS,
+				'expires_in_seconds' => $this->confirmation_manager->get_ttl_seconds(),
 				'preview'            => $preview,
 				'instruction'        => __( 'Present this preview to the user. Re-run with dry_run=false and the exact confirmation_token only after explicit approval.', 'rickmcp' ),
 			];

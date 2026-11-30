@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-MCP Add-on: Polylang Multilingual.
+ * RickMCP Add-on: Polylang Multilingual.
  *
  * @package WpMcp\Addons\Packages\Polylang
  */

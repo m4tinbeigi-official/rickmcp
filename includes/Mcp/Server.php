@@ -135,6 +135,12 @@ class Server {
 					[ 'resources' => $this->registry->get_visible_resources_for_mcp( $auth_context ) ]
 				);
 
+			case 'resources/templates/list':
+				return $this->jsonrpc_result(
+					$id,
+					[ 'resourceTemplates' => $this->registry->get_resource_templates_for_mcp() ]
+				);
+
 			case 'resources/read':
 				return $this->execute_resource_read( $id, $params, $auth_context );
 
@@ -304,7 +310,7 @@ class Server {
 			return $this->jsonrpc_error( $id, -32602, 'Missing required resource URI.' );
 		}
 
-		$res = $this->registry->get_resource( $uri );
+		$res = $this->registry->find_resource_or_template( $uri );
 		if ( null === $res ) {
 			return $this->jsonrpc_error( $id, -32002, sprintf( 'Resource not found: %s', $uri ) );
 		}

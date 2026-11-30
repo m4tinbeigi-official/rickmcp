@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-CLI Commands for WP-MCP Administration (`wp mcp ...`).
+ * WP-CLI Commands for RickMCP Administration (`wp mcp ...`).
  *
  * @package WpMcp\Cli
  */
@@ -15,12 +15,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Manage WP-MCP tokens, kill switch, add-ons, and audit logs from the terminal.
+ * Manage RickMCP tokens, kill switch, add-ons, and audit logs from the terminal.
  */
 class Commands {
 
 	/**
-	 * Display current WP-MCP status, endpoints, and tool count.
+	 * Display current RickMCP status, endpoints, and tool count.
 	 *
 	 * ## EXAMPLES
 	 *
@@ -32,7 +32,7 @@ class Commands {
 		$stats  = $plugin->get_audit_logger()->get_usage_stats();
 		$addons = $plugin->get_addon_manager()->list_addons();
 
-		\WP_CLI::line( 'WP-MCP Version:    ' . WP_MCP_VERSION );
+		\WP_CLI::line( 'RickMCP Version:    ' . WP_MCP_VERSION );
 		\WP_CLI::line( 'MCP Endpoint:      ' . rest_url( 'wp-mcp/v1/mcp' ) );
 		\WP_CLI::line( 'Kill Switch:       ' . ( Plugin::is_kill_switch_active() ? 'ACTIVE (LOCKED)' : 'Inactive' ) );
 		\WP_CLI::line( 'Registered Tools:  ' . count( $plugin->get_registry()->get_all_tools() ) );
@@ -102,12 +102,12 @@ class Commands {
 		$mode   = strtolower( (string) ( $args[0] ?? 'status' ) );
 		if ( 'on' === $mode ) {
 			update_option( 'wp_mcp_kill_switch', '1', true );
-			\WP_CLI::warning( 'WP-MCP Emergency Kill Switch ENGAGED.' );
+			\WP_CLI::warning( 'RickMCP Emergency Kill Switch ENGAGED.' );
 			return;
 		}
 		if ( 'off' === $mode ) {
 			update_option( 'wp_mcp_kill_switch', '0', true );
-			\WP_CLI::success( 'WP-MCP connections resumed.' );
+			\WP_CLI::success( 'RickMCP connections resumed.' );
 			return;
 		}
 		\WP_CLI::line( 'Kill Switch: ' . ( Plugin::is_kill_switch_active() ? 'ON' : 'OFF' ) );

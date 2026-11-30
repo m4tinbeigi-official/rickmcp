@@ -41,6 +41,12 @@ class RateLimiter {
 
 		$count = (int) get_transient( $key );
 		if ( $count >= $limit ) {
+			if ( $count === $limit ) {
+				Plugin::send_security_alert(
+					'Rate Limit Exceeded',
+					sprintf( 'Bucket %s (IP: %s) exceeded threshold of %d requests/min.', $bucket_id, $ip, $limit )
+				);
+			}
 			return new \WP_Error(
 				'wp_mcp_rate_limited',
 				sprintf(

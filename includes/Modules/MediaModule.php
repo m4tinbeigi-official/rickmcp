@@ -168,6 +168,7 @@ class MediaModule implements ModuleInterface {
 		}
 
 		if ( ! empty( $args['missing_alt_only'] ) ) {
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Intentional bounded query for attachments missing alt text.
 			$query_args['meta_query'] = [
 				'relation' => 'OR',
 				[
@@ -293,6 +294,19 @@ class MediaModule implements ModuleInterface {
 			return new \WP_Error( 'wp_mcp_invalid_base64', __( 'Invalid base64 image data.', 'rickmcp' ) );
 		}
 
+		$settings = \WpMcp\Plugin::get_settings();
+		$max_mb   = max( 1, (int) ( $settings['max_upload_size_mb'] ?? 10 ) );
+		if ( strlen( $bytes ) > ( $max_mb * 1024 * 1024 ) ) {
+			return new \WP_Error(
+				'wp_mcp_file_too_large',
+				sprintf(
+					/* translators: %d: maximum file size in megabytes */
+					__( 'Upload exceeds maximum allowed size of %d MB.', 'rickmcp' ),
+					$max_mb
+				)
+			);
+		}
+
 		$info    = @getimagesizefromstring( $bytes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		$allowed = [
 			'image/png'  => 'png',
@@ -303,6 +317,19 @@ class MediaModule implements ModuleInterface {
 
 		if ( ! is_array( $info ) || empty( $info['mime'] ) || ! isset( $allowed[ $info['mime'] ] ) ) {
 			return new \WP_Error( 'wp_mcp_invalid_image_type', __( 'Only validated PNG, JPEG, GIF, or WebP raster images are allowed.', 'rickmcp' ) );
+		}
+
+		$allowed_mimes_str  = (string) ( $settings['allowed_mime_types'] ?? 'image/jpeg,image/png,image/webp,image/gif' );
+		$allowed_mimes_list = array_values( array_filter( array_map( 'trim', explode( ',', $allowed_mimes_str ) ) ) );
+		if ( ! empty( $allowed_mimes_list ) && ! in_array( $info['mime'], $allowed_mimes_list, true ) ) {
+			return new \WP_Error(
+				'wp_mcp_mime_not_allowed',
+				sprintf(
+					/* translators: %s: MIME type */
+					__( 'MIME type "%s" is not permitted by RickMCP media upload settings.', 'rickmcp' ),
+					$info['mime']
+				)
+			);
 		}
 
 		$ext      = $allowed[ $info['mime'] ];

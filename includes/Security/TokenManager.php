@@ -23,6 +23,7 @@ class TokenManager {
 		'read_only'      => [ 'read' ],
 		'content_editor' => [ 'read', 'content', 'media', 'navigation', 'seo', 'discovery', 'addons' ],
 		'store_manager'  => [ 'read', 'woocommerce', 'content', 'media', 'seo', 'discovery', 'addons' ],
+		'seo_specialist' => [ 'read', 'seo', 'content', 'discovery' ],
 		'full_admin'     => [ '*' ],
 	];
 
@@ -130,9 +131,9 @@ class TokenManager {
 		$token_hash = hash( 'sha256', $plain_token );
 		$table      = $wpdb->prefix . 'wp_mcp_tokens';
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$row = $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM `{$table}` WHERE token_hash = %s LIMIT 1", $token_hash ),
+			$wpdb->prepare( 'SELECT * FROM %i WHERE token_hash = %s LIMIT 1', $table, $token_hash ),
 			ARRAY_A
 		);
 
@@ -199,7 +200,16 @@ class TokenManager {
 			return true;
 		}
 
-		return in_array( $module, $scopes, true );
+		if ( in_array( $module, $scopes, true ) ) {
+			return true;
+		}
+
+		$tool_name = (string) ( $tool['name'] ?? '' );
+		if ( '' !== $tool_name && in_array( $tool_name, $scopes, true ) ) {
+			return true;
+		}
+
+		return false;
 	}
 
 	/**
@@ -214,15 +224,15 @@ class TokenManager {
 		$table = $wpdb->prefix . 'wp_mcp_tokens';
 
 		if ( null !== $user_id ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$rows = $wpdb->get_results(
-				$wpdb->prepare( "SELECT id, user_id, label, token_prefix, scopes, allowed_ips, expires_at, last_used_at, created_at, revoked_at FROM `{$table}` WHERE user_id = %d ORDER BY id DESC", $user_id ),
+				$wpdb->prepare( 'SELECT id, user_id, label, token_prefix, scopes, allowed_ips, expires_at, last_used_at, created_at, revoked_at FROM %i WHERE user_id = %d ORDER BY id DESC', $table, $user_id ),
 				ARRAY_A
 			);
 		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$rows = $wpdb->get_results(
-				"SELECT id, user_id, label, token_prefix, scopes, allowed_ips, expires_at, last_used_at, created_at, revoked_at FROM `{$table}` ORDER BY id DESC",
+				$wpdb->prepare( 'SELECT id, user_id, label, token_prefix, scopes, allowed_ips, expires_at, last_used_at, created_at, revoked_at FROM %i ORDER BY id DESC', $table ),
 				ARRAY_A
 			);
 		}

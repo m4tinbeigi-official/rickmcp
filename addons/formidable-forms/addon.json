@@ -1,0 +1,16 @@
+{
+  "slug": "formidable-forms",
+  "name": "Formidable Forms",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Forms",
+  "target_plugin": "Formidable Forms",
+  "target_plugin_file": "formidable/formidable.php",
+  "description": "Inspect Formidable Forms schemas and retrieve submitted entry responses.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\FormidableForms\\Addon",
+  "tools": [
+    "wp_mcp_formidable_list_forms",
+    "wp_mcp_formidable_get_entries"
+  ]
+}

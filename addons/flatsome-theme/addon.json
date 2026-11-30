@@ -1,0 +1,18 @@
+{
+  "slug": "flatsome-theme",
+  "name": "Flatsome Theme & UX Builder",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Themes",
+  "target_plugin": "Flatsome Theme",
+  "target_plugin_file": "flatsome/style.css",
+  "description": "Inspect and update Flatsome theme options, UX Builder blocks, and WooCommerce product layout settings with rollback snapshot.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\FlatsomeTheme\\Addon",
+  "tools": [
+    "wp_mcp_flatsome_get_options",
+    "wp_mcp_flatsome_update_option",
+    "wp_mcp_flatsome_list_blocks",
+    "wp_mcp_flatsome_save_block"
+  ]
+}

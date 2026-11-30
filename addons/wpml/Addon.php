@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-MCP Add-on: WPML Multilingual.
+ * RickMCP Add-on: WPML Multilingual.
  *
  * @package WpMcp\Addons\Packages\Wpml
  */

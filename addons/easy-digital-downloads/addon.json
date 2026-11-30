@@ -1,0 +1,17 @@
+{
+  "slug": "easy-digital-downloads",
+  "name": "Easy Digital Downloads (EDD)",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "E-Commerce",
+  "target_plugin": "Easy Digital Downloads",
+  "target_plugin_file": "easy-digital-downloads/easy-digital-downloads.php",
+  "description": "Inspect and manage EDD digital downloads (download post type), orders/payments (edd_payment), and discount codes.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\EasyDigitalDownloads\\Addon",
+  "tools": [
+    "wp_mcp_edd_list_downloads",
+    "wp_mcp_edd_list_payments",
+    "wp_mcp_edd_list_discounts"
+  ]
+}

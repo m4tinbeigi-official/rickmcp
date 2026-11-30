@@ -125,3 +125,79 @@ msgstr "بازگردانی‌ها"
 
 msgid "Top Tools"
 msgstr "پرمصرف‌ترین ابزارها"
+
+msgid "Export CSV"
+msgstr "خروجی CSV"
+
+msgid "Export JSON"
+msgstr "خروجی JSON"
+
+msgid "Prune Snapshots"
+msgstr "پاک‌سازی اسنپ‌شات‌ها"
+
+msgid "Snapshots pruned successfully."
+msgstr "اسنپ‌شات‌ها با موفقیت پاک‌سازی شدند."
+
+msgid "Enforce Draft-Only Policy"
+msgstr "اجبار به ذخیره پیش‌نویس (Draft Only)"
+
+msgid "Global IP Allowlist"
+msgstr "لیست سفید سراسری IP"
+
+msgid "Allowed CORS Origins"
+msgstr "دامنه‌های مجاز CORS"
+
+msgid "Security Alert Email"
+msgstr "ایمیل هشدارهای امنیتی"
+
+msgid "Security Webhook URL"
+msgstr "آدرس وب‌هوک امنیتی"
+
+msgid "Confirmation Token TTL (Minutes)"
+msgstr "مدت اعتبار توکن تایید (دقیقه)"
+
+msgid "Audit Retention (Days)"
+msgstr "ماندگاری لاگ‌ها (روز)"
+
+msgid "Max Upload Size (MB)"
+msgstr "حداکثر حجم آپلود AI (مگابایت)"
+
+msgid "Allowed MIME Types"
+msgstr "پسوندهای مجاز آپلود AI"
+
+msgid "AI Client Connection Hub"
+msgstr "مرکز اتصال کلاینت‌های هوش مصنوعی"
+
+msgid "Claude (Anthropic)"
+msgstr "Claude (کلود آنتروپیک)"
+
+msgid "Codex (Cursor / VS Code)"
+msgstr "Codex (کدکس / کرسر)"
+
+msgid "Antigravity (Google DeepMind)"
+msgstr "Antigravity (گوگل دیپ‌مایند)"
+
+msgid "Download Config File"
+msgstr "دانلود فایل کانفیگ (.json)"
+
+msgid "Copy Config JSON"
+msgstr "کپی کد کانفیگ JSON"
+
+msgid "Copy Terminal Command"
+msgstr "کپی دستور ترمینال"
+
+msgid "⚡ 1-Click Generate Token & Connect"
+msgstr "⚡ ساخت آنی توکن و اتصال در ۱ کلیک"
+
+msgid "Test Live Connection"
+msgstr "تست زنده اتصال"
+
+msgid "Config File Location"
+msgstr "محل قرارگیری فایل تنظیمات"
+
+msgid "Testing endpoint..."
+msgstr "در حال بررسی اندپوینت..."
+
+msgid "Endpoint ready & verified!"
+msgstr "اندپوینت آماده و متصل است!"
+

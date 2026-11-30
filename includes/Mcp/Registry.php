@@ -32,6 +32,11 @@ class Registry {
 	/**
 	 * @var array<string, array<string, mixed>>
 	 */
+	private array $resource_templates = [];
+
+	/**
+	 * @var array<string, array<string, mixed>>
+	 */
 	private array $prompts = [];
 
 	private TokenManager $token_manager;
@@ -104,6 +109,28 @@ class Registry {
 	}
 
 	/**
+	 * Register an MCP resource URI template (e.g. wordpress://posts/{id}).
+	 *
+	 * @param string               $uri_template URI template pattern.
+	 * @param array<string, mixed> $config       Template metadata and reader callable.
+	 */
+	public function register_resource_template( string $uri_template, array $config ): void {
+		if ( '' === $uri_template || ! is_callable( $config['callback'] ?? null ) ) {
+			return;
+		}
+
+		$this->resource_templates[ $uri_template ] = [
+			'uriTemplate' => $uri_template,
+			'module'      => (string) ( $config['module'] ?? 'discovery' ),
+			'name'        => (string) ( $config['name'] ?? $uri_template ),
+			'description' => (string) ( $config['description'] ?? '' ),
+			'mimeType'    => (string) ( $config['mimeType'] ?? 'application/json' ),
+			'capability'  => (string) ( $config['capability'] ?? 'read' ),
+			'callback'    => $config['callback'],
+		];
+	}
+
+	/**
 	 * Register a reusable MCP prompt template.
 	 *
 	 * @param string               $name   Prompt identifier.
@@ -145,9 +172,10 @@ class Registry {
 	 * Reset all registered tools, resources, and prompts before reloading.
 	 */
 	public function clear(): void {
-		$this->tools     = [];
-		$this->resources = [];
-		$this->prompts   = [];
+		$this->tools              = [];
+		$this->resources          = [];
+		$this->resource_templates = [];
+		$this->prompts            = [];
 	}
 
 	/**
@@ -233,6 +261,71 @@ class Registry {
 	 */
 	public function get_resource( string $uri ): ?array {
 		return $this->resources[ $uri ] ?? null;
+	}
+
+	/**
+	 * Return all registered MCP resource templates.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function get_resource_templates_for_mcp(): array {
+		$templates = [];
+		foreach ( $this->resource_templates as $tmpl ) {
+			if ( ! Plugin::is_module_enabled( (string) $tmpl['module'] ) ) {
+				continue;
+			}
+			$templates[] = [
+				'uriTemplate' => $tmpl['uriTemplate'],
+				'name'        => $tmpl['name'],
+				'description' => $tmpl['description'],
+				'mimeType'    => $tmpl['mimeType'],
+			];
+		}
+		return $templates;
+	}
+
+	/**
+	 * Find a resource or dynamic template matching the given URI.
+	 *
+	 * @param string $uri The requested URI.
+	 * @return array<string, mixed>|null
+	 */
+	public function find_resource_or_template( string $uri ): ?array {
+		if ( isset( $this->resources[ $uri ] ) ) {
+			return $this->resources[ $uri ];
+		}
+
+		foreach ( $this->resource_templates as $template_uri => $tmpl ) {
+			if ( ! Plugin::is_module_enabled( (string) $tmpl['module'] ) ) {
+				continue;
+			}
+			// Convert URI template {var} into named regex match (?P<var>[^/]+).
+			$pattern = preg_replace( '/\{([a-zA-Z0-9_]+)\}/', '(?P<$1>[^/]+)', $template_uri );
+			$regex   = '#^' . $pattern . '$#';
+
+			if ( preg_match( $regex, $uri, $matches ) ) {
+				$params = [];
+				foreach ( $matches as $key => $val ) {
+					if ( is_string( $key ) ) {
+						$params[ $key ] = $val;
+					}
+				}
+
+				return [
+					'uri'         => $uri,
+					'module'      => $tmpl['module'],
+					'name'        => $tmpl['name'],
+					'description' => $tmpl['description'],
+					'mimeType'    => $tmpl['mimeType'],
+					'capability'  => $tmpl['capability'],
+					'callback'    => function () use ( $tmpl, $params ) {
+						return call_user_func( $tmpl['callback'], $params );
+					},
+				];
+			}
+		}
+
+		return null;
 	}
 
 	/**

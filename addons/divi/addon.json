@@ -1,0 +1,16 @@
+{
+  "slug": "divi",
+  "name": "Divi Builder & Theme",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Page Builders",
+  "target_plugin": "Divi Builder",
+  "target_plugin_file": "divi-builder/divi-builder.php",
+  "description": "Inspect Divi builder page status, shortcode layouts, and Divi Library templates (et_pb_layout).",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Divi\\Addon",
+  "tools": [
+    "wp_mcp_divi_get_page_layout",
+    "wp_mcp_divi_list_library_templates"
+  ]
+}

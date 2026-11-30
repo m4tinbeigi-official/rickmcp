@@ -125,7 +125,7 @@ class PluginsModule implements ModuleInterface {
 		$action      = sanitize_key( (string) ( $args['action'] ?? '' ) );
 
 		if ( 'deactivate' === $action && defined( 'WP_MCP_BASENAME' ) && WP_MCP_BASENAME === $plugin_file ) {
-			return new \WP_Error( 'wp_mcp_self_lockout_blocked', __( 'WP-MCP cannot deactivate itself over MCP.', 'rickmcp' ) );
+			return new \WP_Error( 'wp_mcp_self_lockout_blocked', __( 'RickMCP cannot deactivate itself over MCP.', 'rickmcp' ) );
 		}
 
 		$all = function_exists( 'get_plugins' ) ? get_plugins() : [];

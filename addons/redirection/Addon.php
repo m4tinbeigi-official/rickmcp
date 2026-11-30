@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-MCP Add-on: Redirection.
+ * RickMCP Add-on: Redirection.
  *
  * @package WpMcp\Addons\Packages\Redirection
  */
@@ -103,9 +103,9 @@ class Addon implements AddonInterface {
 		$limit = max( 1, min( 100, absint( $args['limit'] ?? 50 ) ) );
 		$table = $wpdb->prefix . 'redirection_items';
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
-			$wpdb->prepare( "SELECT id, url, action_data, action_code, status, last_count FROM `{$table}` ORDER BY id DESC LIMIT %d", $limit ),
+			$wpdb->prepare( 'SELECT id, url, action_data, action_code, status, last_count FROM %i ORDER BY id DESC LIMIT %d', $table, $limit ),
 			ARRAY_A
 		);
 

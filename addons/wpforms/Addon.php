@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-MCP Add-on: WPForms.
+ * RickMCP Add-on: WPForms.
  *
  * @package WpMcp\Addons\Packages\WpForms
  */

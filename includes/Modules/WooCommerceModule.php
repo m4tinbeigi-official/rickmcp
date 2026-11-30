@@ -352,6 +352,98 @@ class WooCommerceModule implements ModuleInterface {
 			]
 		);
 
+		$registry->register_tool(
+			'wp_mcp_woo_manage_reviews',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Manage WooCommerce Product Reviews',
+				'description' => 'List, approve, spam, trash, or reply to WooCommerce customer reviews.',
+				'capability'  => 'moderate_comments',
+				'risk_tier'   => 'standard',
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'action' ],
+					'properties' => [
+						'action'     => [ 'type' => 'string', 'enum' => [ 'list', 'approve', 'hold', 'spam', 'trash', 'reply' ] ],
+						'product_id' => [ 'type' => 'integer', 'description' => 'Filter by product ID.' ],
+						'comment_id' => [ 'type' => 'integer', 'description' => 'Review ID to moderate or reply to.' ],
+						'reply_text' => [ 'type' => 'string', 'description' => 'Content when replying to a review.' ],
+						'limit'      => [ 'type' => 'integer', 'default' => 10 ],
+					],
+				],
+				'callback'    => [ $this, 'tool_manage_reviews' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_woo_manage_variations',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Manage Variable Product Variations',
+				'description' => 'List, create, update, or delete variations for a variable WooCommerce product.',
+				'capability'  => 'manage_woocommerce',
+				'risk_tier'   => 'standard',
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'product_id', 'action' ],
+					'properties' => [
+						'product_id'     => [ 'type' => 'integer' ],
+						'action'         => [ 'type' => 'string', 'enum' => [ 'list', 'create', 'update', 'delete' ] ],
+						'variation_id'   => [ 'type' => 'integer' ],
+						'regular_price'  => [ 'type' => 'string' ],
+						'sale_price'     => [ 'type' => 'string' ],
+						'stock_quantity' => [ 'type' => 'integer' ],
+						'stock_status'   => [ 'type' => 'string', 'enum' => [ 'instock', 'outofstock', 'onbackorder' ] ],
+						'sku'            => [ 'type' => 'string' ],
+						'attributes'     => [ 'type' => 'object', 'description' => 'Variation attributes key/values' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_manage_variations' ],
+			]
+		);
+
+		$registry->register_resource_template(
+			'woocommerce://orders/{id}',
+			[
+				'module'      => $this->get_id(),
+				'name'        => 'WooCommerce Order by ID',
+				'description' => 'Read full order details, line items, and status for a specific WooCommerce order.',
+				'mimeType'    => 'application/json',
+				'capability'  => 'manage_woocommerce',
+				'callback'    => function ( array $params ) {
+					$order_id = absint( $params['id'] ?? 0 );
+					$order    = function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : null;
+					if ( ! $order ) {
+						return [ 'error' => 'Order not found' ];
+					}
+					return [
+						'id'             => $order->get_id(),
+						'status'         => $order->get_status(),
+						'total'          => $order->get_total(),
+						'currency'       => $order->get_currency(),
+						'billing'        => method_exists( $order, 'get_address' ) ? $order->get_address( 'billing' ) : [],
+						'shipping'       => method_exists( $order, 'get_address' ) ? $order->get_address( 'shipping' ) : [],
+						'payment_method' => method_exists( $order, 'get_payment_method_title' ) ? $order->get_payment_method_title() : '',
+					];
+				},
+			]
+		);
+
+		$registry->register_resource_template(
+			'woocommerce://products/{id}',
+			[
+				'module'      => $this->get_id(),
+				'name'        => 'WooCommerce Product by ID',
+				'description' => 'Read full product details and variations for a specific WooCommerce product.',
+				'mimeType'    => 'application/json',
+				'capability'  => 'manage_woocommerce',
+				'callback'    => function ( array $params ) {
+					$product_id = absint( $params['id'] ?? 0 );
+					return $this->tool_get_product( [ 'product_id' => $product_id ] );
+				},
+			]
+		);
+
 		$registry->register_prompt(
 			'woo_store_daily_briefing',
 			[
@@ -456,7 +548,15 @@ class WooCommerceModule implements ModuleInterface {
 			: new \WC_Product_Simple();
 
 		$product->set_name( sanitize_text_field( (string) $args['name'] ) );
-		$product->set_status( sanitize_key( (string) ( $args['status'] ?? 'draft' ) ) );
+		$status = sanitize_key( (string) ( $args['status'] ?? 'draft' ) );
+
+		$settings        = \WpMcp\Plugin::get_settings();
+		$policy_enforced = false;
+		if ( ! empty( $settings['enforce_draft_only'] ) && 'draft' !== $status && 'pending' !== $status ) {
+			$status          = 'draft';
+			$policy_enforced = true;
+		}
+		$product->set_status( $status );
 
 		if ( isset( $args['regular_price'] ) ) {
 			$product->set_regular_price( wc_clean( (string) $args['regular_price'] ) );
@@ -533,12 +633,17 @@ class WooCommerceModule implements ModuleInterface {
 			}
 		}
 
-		return [
+		$out = [
 			'id'         => (int) $product_id,
 			'type'       => $type,
 			'status'     => $product->get_status(),
 			'variations' => $created_variations,
 		];
+		if ( $policy_enforced ) {
+			$out['draft_policy_enforced'] = true;
+			$out['notice']                = __( 'Status was forced to draft by RickMCP security policy.', 'rickmcp' );
+		}
+		return $out;
 	}
 
 	/**
@@ -987,6 +1092,204 @@ class WooCommerceModule implements ModuleInterface {
 			'updated_count' => count( $preview ),
 			'changes'       => $preview,
 		];
+	}
+
+	/**
+	 * Manage WooCommerce customer product reviews.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_manage_reviews( array $args ) {
+		$action = sanitize_key( (string) ( $args['action'] ?? 'list' ) );
+
+		if ( 'list' === $action ) {
+			$query_args = [
+				'status' => 'all',
+				'type'   => 'review',
+				'number' => max( 1, min( 100, (int) ( $args['limit'] ?? 10 ) ) ),
+			];
+			if ( ! empty( $args['product_id'] ) ) {
+				$query_args['post_id'] = absint( $args['product_id'] );
+			}
+			$comments = get_comments( $query_args );
+			$reviews  = [];
+			foreach ( (array) $comments as $c ) {
+				$reviews[] = [
+					'id'         => (int) $c->comment_ID,
+					'product_id' => (int) $c->comment_post_ID,
+					'author'     => $c->comment_author,
+					'content'    => $c->comment_content,
+					'rating'     => (int) get_comment_meta( $c->comment_ID, 'rating', true ),
+					'status'     => $c->comment_approved,
+					'date'       => $c->comment_date,
+				];
+			}
+			return [ 'reviews' => $reviews ];
+		}
+
+		$comment_id = absint( $args['comment_id'] ?? 0 );
+		if ( $comment_id <= 0 ) {
+			return new \WP_Error( 'wp_mcp_invalid_comment', __( 'comment_id is required for review moderation.', 'rickmcp' ) );
+		}
+
+		if ( in_array( $action, [ 'approve', 'hold', 'spam', 'trash' ], true ) ) {
+			$status_map = [
+				'approve' => 'approve',
+				'hold'    => 'hold',
+				'spam'    => 'spam',
+				'trash'   => 'trash',
+			];
+			wp_set_comment_status( $comment_id, $status_map[ $action ] );
+			return [
+				'comment_id' => $comment_id,
+				'action'     => $action,
+				'success'    => true,
+				'message'    => sprintf( 'Review status updated to %s.', $action ),
+			];
+		}
+
+		if ( 'reply' === $action ) {
+			$reply_text = sanitize_textarea_field( (string) ( $args['reply_text'] ?? '' ) );
+			if ( '' === $reply_text ) {
+				return new \WP_Error( 'wp_mcp_empty_reply', __( 'reply_text is required to reply to a review.', 'rickmcp' ) );
+			}
+			$parent = get_comment( $comment_id );
+			if ( ! $parent ) {
+				return new \WP_Error( 'wp_mcp_review_not_found', __( 'Target review not found.', 'rickmcp' ) );
+			}
+			$reply_id = wp_insert_comment(
+				[
+					'comment_post_ID' => $parent->comment_post_ID,
+					'comment_parent'  => $comment_id,
+					'comment_content' => wp_kses_post( $reply_text ),
+					'user_id'         => get_current_user_id(),
+				]
+			);
+			return [
+				'reply_id' => (int) $reply_id,
+				'parent'   => $comment_id,
+				'success'  => true,
+			];
+		}
+
+		return new \WP_Error( 'wp_mcp_invalid_action', __( 'Unsupported review action.', 'rickmcp' ) );
+	}
+
+	/**
+	 * Manage variable WooCommerce product variations.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_manage_variations( array $args ) {
+		$product_id = absint( $args['product_id'] ?? 0 );
+		$action     = sanitize_key( (string) ( $args['action'] ?? 'list' ) );
+
+		$product = wc_get_product( $product_id );
+		if ( ! $product || ! $product->is_type( 'variable' ) ) {
+			return new \WP_Error( 'wp_mcp_not_variable', __( 'Specified product is not a valid variable WooCommerce product.', 'rickmcp' ) );
+		}
+
+		if ( 'list' === $action ) {
+			$variations = [];
+			foreach ( $product->get_children() as $var_id ) {
+				$var = wc_get_product( $var_id );
+				if ( $var ) {
+					$variations[] = [
+						'id'            => $var->get_id(),
+						'sku'           => $var->get_sku(),
+						'price'         => $var->get_price(),
+						'regular_price' => $var->get_regular_price(),
+						'sale_price'    => $var->get_sale_price(),
+						'stock_status'  => $var->get_stock_status(),
+						'stock_qty'     => $var->get_stock_quantity(),
+						'attributes'    => $var->get_attributes(),
+					];
+				}
+			}
+			return [ 'product_id' => $product_id, 'variations' => $variations ];
+		}
+
+		if ( 'create' === $action ) {
+			if ( ! class_exists( 'WC_Product_Variation' ) ) {
+				return new \WP_Error( 'wp_mcp_wc_missing', __( 'WC_Product_Variation class unavailable.', 'rickmcp' ) );
+			}
+			$var = new \WC_Product_Variation();
+			$var->set_parent_id( $product_id );
+			if ( isset( $args['regular_price'] ) ) {
+				$var->set_regular_price( wc_clean( (string) $args['regular_price'] ) );
+			}
+			if ( isset( $args['sale_price'] ) ) {
+				$var->set_sale_price( wc_clean( (string) $args['sale_price'] ) );
+			}
+			if ( isset( $args['sku'] ) ) {
+				$var->set_sku( sanitize_text_field( (string) $args['sku'] ) );
+			}
+			if ( isset( $args['stock_quantity'] ) ) {
+				$var->set_manage_stock( true );
+				$var->set_stock_quantity( (int) $args['stock_quantity'] );
+				$var->set_stock_status( (int) $args['stock_quantity'] > 0 ? 'instock' : 'outofstock' );
+			}
+			if ( is_array( $args['attributes'] ?? null ) ) {
+				$var->set_attributes( array_map( 'sanitize_text_field', $args['attributes'] ) );
+			}
+			$var_id = $var->save();
+			return [
+				'product_id'   => $product_id,
+				'variation_id' => (int) $var_id,
+				'success'      => true,
+			];
+		}
+
+		$var_id = absint( $args['variation_id'] ?? 0 );
+		if ( $var_id <= 0 ) {
+			return new \WP_Error( 'wp_mcp_invalid_variation', __( 'variation_id is required for update or delete.', 'rickmcp' ) );
+		}
+
+		$var = wc_get_product( $var_id );
+		if ( ! $var || ! $var->is_type( 'variation' ) ) {
+			return new \WP_Error( 'wp_mcp_variation_not_found', __( 'Variation product not found.', 'rickmcp' ) );
+		}
+
+		if ( 'update' === $action ) {
+			if ( isset( $args['regular_price'] ) ) {
+				$var->set_regular_price( wc_clean( (string) $args['regular_price'] ) );
+			}
+			if ( isset( $args['sale_price'] ) ) {
+				$var->set_sale_price( wc_clean( (string) $args['sale_price'] ) );
+			}
+			if ( isset( $args['sku'] ) ) {
+				$var->set_sku( sanitize_text_field( (string) $args['sku'] ) );
+			}
+			if ( isset( $args['stock_quantity'] ) ) {
+				$var->set_manage_stock( true );
+				$var->set_stock_quantity( (int) $args['stock_quantity'] );
+				$var->set_stock_status( (int) $args['stock_quantity'] > 0 ? 'instock' : 'outofstock' );
+			} elseif ( isset( $args['stock_status'] ) ) {
+				$var->set_stock_status( sanitize_key( (string) $args['stock_status'] ) );
+			}
+			if ( is_array( $args['attributes'] ?? null ) ) {
+				$var->set_attributes( array_map( 'sanitize_text_field', $args['attributes'] ) );
+			}
+			$var->save();
+			return [
+				'product_id'   => $product_id,
+				'variation_id' => $var_id,
+				'success'      => true,
+			];
+		}
+
+		if ( 'delete' === $action ) {
+			$var->delete( true );
+			return [
+				'product_id'   => $product_id,
+				'variation_id' => $var_id,
+				'deleted'      => true,
+			];
+		}
+
+		return new \WP_Error( 'wp_mcp_invalid_action', __( 'Unsupported variation action.', 'rickmcp' ) );
 	}
 
 	/**

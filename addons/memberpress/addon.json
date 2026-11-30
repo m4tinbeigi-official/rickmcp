@@ -1,0 +1,16 @@
+{
+  "slug": "memberpress",
+  "name": "MemberPress Membership Manager",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Membership",
+  "target_plugin": "MemberPress",
+  "target_plugin_file": "memberpress/memberpress.php",
+  "description": "Inspect MemberPress memberships (memberpressproduct), access rules (memberpressrule), and subscription plans.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\MemberPress\\Addon",
+  "tools": [
+    "wp_mcp_memberpress_list_memberships",
+    "wp_mcp_memberpress_list_rules"
+  ]
+}

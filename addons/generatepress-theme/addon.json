@@ -1,0 +1,17 @@
+{
+  "slug": "generatepress-theme",
+  "name": "GeneratePress Theme & Elements",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Themes",
+  "target_plugin": "GeneratePress Theme",
+  "target_plugin_file": "generatepress/style.css",
+  "description": "Inspect and update GeneratePress theme settings and GP Elements (gp_elements) with rollback snapshot.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\GeneratePressTheme\\Addon",
+  "tools": [
+    "wp_mcp_generatepress_get_settings",
+    "wp_mcp_generatepress_update_setting",
+    "wp_mcp_generatepress_list_elements"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "slug": "kadence-theme",
+  "name": "Kadence Theme Manager",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Themes",
+  "target_plugin": "Kadence Theme",
+  "target_plugin_file": "kadence/style.css",
+  "description": "Inspect and update Kadence theme customizer settings and global color palettes with rollback snapshot.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\KadenceTheme\\Addon",
+  "tools": [
+    "wp_mcp_kadence_get_settings",
+    "wp_mcp_kadence_update_setting",
+    "wp_mcp_kadence_get_palette"
+  ]
+}

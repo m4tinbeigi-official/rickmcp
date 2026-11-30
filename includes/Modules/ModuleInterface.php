@@ -1,6 +1,6 @@
 <?php
 /**
- * Contract for pluggable WP-MCP modules.
+ * Contract for pluggable RickMCP modules.
  *
  * @package WpMcp\Modules
  */

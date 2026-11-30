@@ -1,0 +1,16 @@
+{
+  "slug": "updraftplus",
+  "name": "UpdraftPlus Backup & Restore",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Backups",
+  "target_plugin": "UpdraftPlus Backup",
+  "target_plugin_file": "updraftplus/updraftplus.php",
+  "description": "Trigger on-demand WordPress backups before dangerous AI operations and inspect existing backup archives.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\UpdraftPlus\\Addon",
+  "tools": [
+    "wp_mcp_updraft_list_backups",
+    "wp_mcp_updraft_trigger_backup"
+  ]
+}

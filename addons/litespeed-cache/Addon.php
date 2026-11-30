@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-MCP Add-on: LiteSpeed Cache.
+ * RickMCP Add-on: LiteSpeed Cache.
  *
  * @package WpMcp\Addons\Packages\LiteSpeedCache
  */

@@ -107,6 +107,44 @@ class NavigationModule implements ModuleInterface {
 		);
 
 		$registry->register_tool(
+			'wp_mcp_update_theme_json',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Update FSE Global Styles (theme.json)',
+				'description' => 'Update active block theme custom global styles (colors, typography, spacing) stored in wp_global_styles with rollback snapshot.',
+				'capability'  => 'edit_theme_options',
+				'risk_tier'   => 'standard',
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'styles' ],
+					'properties' => [
+						'styles'   => [ 'type' => 'object', 'description' => 'Global styles tree to merge/save' ],
+						'settings' => [ 'type' => 'object', 'description' => 'Global settings tree (palette, typography presets)' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_update_theme_json' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_list_block_patterns',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'List Gutenberg Block Patterns',
+				'description' => 'List all registered block patterns and categories available for full site editing and content composition.',
+				'capability'  => 'edit_posts',
+				'risk_tier'   => 'safe',
+				'inputSchema' => [
+					'type'       => 'object',
+					'properties' => [
+						'category' => [ 'type' => 'string', 'description' => 'Optional pattern category filter' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_list_block_patterns' ],
+			]
+		);
+
+		$registry->register_tool(
 			'wp_mcp_manage_fse_templates',
 			[
 				'module'      => $this->get_id(),
@@ -346,6 +384,100 @@ class NavigationModule implements ModuleInterface {
 	public function tool_list_widgets(): array {
 		return [
 			'sidebars_widgets' => (array) get_option( 'sidebars_widgets', [] ),
+		];
+	}
+
+	/**
+	 * Update active block theme custom global styles (theme.json).
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_update_theme_json( array $args ) {
+		$styles   = is_array( $args['styles'] ?? null ) ? $args['styles'] : [];
+		$settings = is_array( $args['settings'] ?? null ) ? $args['settings'] : [];
+
+		$theme       = wp_get_theme();
+		$theme_slug  = $theme->get_stylesheet();
+		$post_name   = 'wp-global-styles-' . $theme_slug;
+
+		$existing = get_posts(
+			[
+				'name'        => $post_name,
+				'post_type'   => 'wp_global_styles',
+				'post_status' => 'publish',
+				'numberposts' => 1,
+			]
+		);
+
+		$current_data = [
+			'version'  => 3,
+			'styles'   => $styles,
+			'settings' => $settings,
+		];
+
+		if ( ! empty( $existing ) && $existing[0] instanceof \WP_Post ) {
+			$post_id  = $existing[0]->ID;
+			$prev     = json_decode( (string) $existing[0]->post_content, true );
+			if ( is_array( $prev ) ) {
+				$current_data['styles']   = array_merge( $prev['styles'] ?? [], $styles );
+				$current_data['settings'] = array_merge( $prev['settings'] ?? [], $settings );
+			}
+			wp_update_post(
+				[
+					'ID'           => $post_id,
+					'post_content' => wp_json_encode( $current_data ),
+				]
+			);
+		} else {
+			$post_id = wp_insert_post(
+				[
+					'post_name'    => $post_name,
+					'post_title'   => 'Custom Styles',
+					'post_type'    => 'wp_global_styles',
+					'post_status'  => 'publish',
+					'post_content' => wp_json_encode( $current_data ),
+				]
+			);
+		}
+
+		return [
+			'theme'     => $theme_slug,
+			'post_id'   => $post_id,
+			'updated'   => true,
+			'saved_data' => $current_data,
+		];
+	}
+
+	/**
+	 * List all registered block patterns.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>
+	 */
+	public function tool_list_block_patterns( array $args ): array {
+		$category = sanitize_text_field( (string) ( $args['category'] ?? '' ) );
+		$patterns = [];
+
+		if ( class_exists( 'WP_Block_Patterns_Registry' ) ) {
+			$registry = \WP_Block_Patterns_Registry::get_instance();
+			foreach ( $registry->get_all_registered() as $name => $pattern ) {
+				$categories = (array) ( $pattern['categories'] ?? [] );
+				if ( '' !== $category && ! in_array( $category, $categories, true ) ) {
+					continue;
+				}
+				$patterns[] = [
+					'name'        => $name,
+					'title'       => $pattern['title'] ?? $name,
+					'description' => $pattern['description'] ?? '',
+					'categories'  => $categories,
+				];
+			}
+		}
+
+		return [
+			'total'    => count( $patterns ),
+			'patterns' => array_slice( $patterns, 0, 100 ),
 		];
 	}
 }

@@ -1,0 +1,16 @@
+{
+  "slug": "meta-box",
+  "name": "Meta Box Custom Fields",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Custom Fields",
+  "target_plugin": "Meta Box",
+  "target_plugin_file": "meta-box/meta-box.php",
+  "description": "Inspect and update Meta Box field values on posts, terms, and settings pages with snapshot rollback.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\MetaBox\\Addon",
+  "tools": [
+    "wp_mcp_metabox_get_fields",
+    "wp_mcp_metabox_update_fields"
+  ]
+}

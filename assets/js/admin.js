@@ -17,10 +17,12 @@
 
 	const state = {
 		activeTab: 'connect',
+		activeClient: 'claude',
 		guideLang: cfg.isRtl ? 'fa' : 'en',
 		data: null,
 		newToken: null,
 		probeResult: null,
+		probeLoading: false,
 		playgroundResult: null,
 		notice: null,
 		noticeType: 'success',
@@ -77,7 +79,40 @@
 		render();
 	}
 
-	function clientConfigSnippet(tokenValue) {
+	function downloadJsonFile(filename, content) {
+		const blob = new Blob([content], { type: 'application/json;charset=utf-8;' });
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = filename;
+		document.body.appendChild(link);
+		link.click();
+		document.body.removeChild(link);
+		URL.revokeObjectURL(url);
+	}
+
+	function getClaudeConfig(tokenValue) {
+		const tok = tokenValue || 'wpmcp_live_YOUR_GENERATED_TOKEN';
+		return JSON.stringify(
+			{
+				mcpServers: {
+					[slugify(cfg.siteName || 'wordpress')]: {
+						command: 'npx',
+						args: ['-y', '@m4tinbeigi/wp-mcp-bridge', '--url', cfg.mcpUrl, '--token', tok],
+					},
+				},
+			},
+			null,
+			2
+		);
+	}
+
+	function getClaudeCli(tokenValue) {
+		const tok = tokenValue || 'wpmcp_live_YOUR_GENERATED_TOKEN';
+		return `claude mcp add ${slugify(cfg.siteName || 'wordpress')} npx -y @m4tinbeigi/wp-mcp-bridge --url "${cfg.mcpUrl}" --token "${tok}"`;
+	}
+
+	function getCodexConfig(tokenValue) {
 		const tok = tokenValue || 'wpmcp_live_YOUR_GENERATED_TOKEN';
 		return JSON.stringify(
 			{
@@ -95,14 +130,21 @@
 		);
 	}
 
-	function stdioBridgeSnippet(tokenValue) {
+	function getCodexCli(tokenValue) {
+		const tok = tokenValue || 'wpmcp_live_YOUR_GENERATED_TOKEN';
+		return `codex mcp add ${slugify(cfg.siteName || 'wordpress')} --url "${cfg.mcpUrl}" --header "Authorization: Bearer ${tok}"`;
+	}
+
+	function getAntigravityConfig(tokenValue) {
 		const tok = tokenValue || 'wpmcp_live_YOUR_GENERATED_TOKEN';
 		return JSON.stringify(
 			{
 				mcpServers: {
 					[slugify(cfg.siteName || 'wordpress')]: {
-						command: 'npx',
-						args: ['-y', '@m4tinbeigi/wp-mcp-bridge', '--url', cfg.mcpUrl, '--token', tok],
+						url: cfg.mcpUrl,
+						headers: {
+							Authorization: `Bearer ${tok}`,
+						},
 					},
 				},
 			},
@@ -111,12 +153,31 @@
 		);
 	}
 
+	function getAntigravityCli(tokenValue) {
+		const tok = tokenValue || 'wpmcp_live_YOUR_GENERATED_TOKEN';
+		return `agy mcp add ${slugify(cfg.siteName || 'wordpress')} --url "${cfg.mcpUrl}" --header "Authorization: Bearer ${tok}"`;
+	}
+
+	function getAntigravityAutoInstall(tokenValue) {
+		const tok = tokenValue || 'wpmcp_live_YOUR_GENERATED_TOKEN';
+		const slug = slugify(cfg.siteName || 'wordpress');
+		return `mkdir -p ~/.gemini/antigravity/mcp && cat << 'EOF' > ~/.gemini/antigravity/mcp/${slug}.json\n` + getAntigravityConfig(tok) + `\nEOF`;
+	}
+
+	function clientConfigSnippet(tokenValue) {
+		return getCodexConfig(tokenValue);
+	}
+
+	function stdioBridgeSnippet(tokenValue) {
+		return getClaudeConfig(tokenValue);
+	}
+
 	function renderHeader() {
 		const ks = state.data.kill_switch;
 		return `
 			<h1 class="wp-heading-inline">
 				<span class="dashicons dashicons-rest-api" aria-hidden="true"></span>
-				WP-MCP
+				RickMCP
 				<span class="wp-mcp-version-badge">v${esc(state.data.version)}</span>
 			</h1>
 			<span class="wp-mcp-top-actions">
@@ -214,6 +275,133 @@
 	function renderConnectTab() {
 		const tokens = state.data.tokens || [];
 		const tokVal = state.newToken ? state.newToken.token : '';
+		const activeClient = state.activeClient || 'claude';
+		const siteSlug = slugify(cfg.siteName || 'wordpress');
+
+		const claudeJson = getClaudeConfig(tokVal);
+		const claudeCli = getClaudeCli(tokVal);
+		const codexJson = getCodexConfig(tokVal);
+		const codexCli = getCodexCli(tokVal);
+		const antigravityJson = getAntigravityConfig(tokVal);
+		const antigravityCli = getAntigravityCli(tokVal);
+		const antigravityAuto = getAntigravityAutoInstall(tokVal);
+
+		let clientDetailsHtml = '';
+
+		if (activeClient === 'claude') {
+			clientDetailsHtml = `
+				<div class="wp-mcp-action-bar">
+					<button type="button" class="button button-primary button-claude" data-download-config="claude">
+						<span class="dashicons dashicons-download"></span> ${tr('downloadConfig', 'Download')} claude_desktop_config.json
+					</button>
+					<button type="button" class="button button-secondary" data-copy="${esc(claudeJson)}">
+						<span class="dashicons dashicons-clipboard"></span> ${tr('copyConfigJson', 'Copy Config JSON')}
+					</button>
+					<button type="button" class="button button-secondary" data-copy="${esc(claudeCli)}">
+						<span class="dashicons dashicons-terminal"></span> ${tr('copyCliCommand', 'Copy CLI Command')}
+					</button>
+					<button type="button" class="button button-secondary" data-action="probe">
+						<span class="dashicons dashicons-rest-api"></span> ${state.probeLoading ? tr('testingConnection', 'Testing...') : tr('testConnection', 'Test Connection')}
+					</button>
+				</div>
+
+				<p style="margin:8px 0 4px;"><strong>Claude Desktop Config (<code>claude_desktop_config.json</code>):</strong></p>
+				<div class="wp-mcp-code">${esc(claudeJson)}</div>
+
+				<p style="margin:12px 0 4px;"><strong>Claude Code CLI (1-Line Terminal Command):</strong></p>
+				<div class="wp-mcp-code">${esc(claudeCli)}</div>
+
+				<div class="wp-mcp-path-box">
+					<strong><span class="dashicons dashicons-location"></span> ${tr('configLocation', 'Config File Location')}:</strong>
+					<ul style="margin:4px 0 0 18px;">
+						<li><strong>macOS:</strong> <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></li>
+						<li><strong>Windows:</strong> <code>%APPDATA%\\Claude\\claude_desktop_config.json</code></li>
+					</ul>
+					<ul class="wp-mcp-steps-mini">
+						<li><span class="wp-mcp-step-num">1</span> <span>Download or copy the configuration JSON above.</span></li>
+						<li><span class="wp-mcp-step-num">2</span> <span>Paste it into your Claude desktop config file (or merge inside <code>mcpServers</code>).</span></li>
+						<li><span class="wp-mcp-step-num">3</span> <span>Restart Claude Desktop. RickMCP WordPress tools will be available instantly!</span></li>
+					</ul>
+				</div>
+			`;
+		} else if (activeClient === 'codex') {
+			clientDetailsHtml = `
+				<div class="wp-mcp-action-bar">
+					<button type="button" class="button button-primary button-codex" data-download-config="codex">
+						<span class="dashicons dashicons-download"></span> ${tr('downloadConfig', 'Download')} mcp.json
+					</button>
+					<button type="button" class="button button-secondary" data-copy="${esc(codexJson)}">
+						<span class="dashicons dashicons-clipboard"></span> ${tr('copyConfigJson', 'Copy Config JSON')}
+					</button>
+					<button type="button" class="button button-secondary" data-copy="${esc(codexCli)}">
+						<span class="dashicons dashicons-terminal"></span> ${tr('copyCliCommand', 'Copy CLI Command')}
+					</button>
+					<button type="button" class="button button-secondary" data-action="probe">
+						<span class="dashicons dashicons-rest-api"></span> ${state.probeLoading ? tr('testingConnection', 'Testing...') : tr('testConnection', 'Test Connection')}
+					</button>
+				</div>
+
+				<p style="margin:8px 0 4px;"><strong>Cursor / Codex Config (<code>.cursor/mcp.json</code> or Settings):</strong></p>
+				<div class="wp-mcp-code">${esc(codexJson)}</div>
+
+				<p style="margin:12px 0 4px;"><strong>Codex / Cursor CLI (1-Line Terminal Command):</strong></p>
+				<div class="wp-mcp-code">${esc(codexCli)}</div>
+
+				<div class="wp-mcp-path-box">
+					<strong><span class="dashicons dashicons-location"></span> ${tr('configLocation', 'Config File Location')}:</strong>
+					<ul style="margin:4px 0 0 18px;">
+						<li><strong>Project Root:</strong> <code>.cursor/mcp.json</code> inside your project directory</li>
+						<li><strong>Cursor Settings:</strong> Open Cursor Settings &rarr; Features &rarr; MCP &rarr; Add New MCP Server</li>
+					</ul>
+					<ul class="wp-mcp-steps-mini">
+						<li><span class="wp-mcp-step-num">1</span> <span>Download <code>mcp.json</code> and save it in your project's <code>.cursor/</code> folder.</span></li>
+						<li><span class="wp-mcp-step-num">2</span> <span>Cursor automatically detects Streamable HTTP transport with zero external node bridges.</span></li>
+						<li><span class="wp-mcp-step-num">3</span> <span>Your AI agent can now inspect posts, WooCommerce orders, products, and site health directly!</span></li>
+					</ul>
+				</div>
+			`;
+		} else {
+			// Antigravity (Google DeepMind)
+			clientDetailsHtml = `
+				<div class="wp-mcp-action-bar">
+					<button type="button" class="button button-primary button-antigravity" data-download-config="antigravity">
+						<span class="dashicons dashicons-download"></span> ${tr('downloadConfig', 'Download')} antigravity-mcp.json
+					</button>
+					<button type="button" class="button button-secondary" data-copy="${esc(antigravityJson)}">
+						<span class="dashicons dashicons-clipboard"></span> ${tr('copyConfigJson', 'Copy Config JSON')}
+					</button>
+					<button type="button" class="button button-secondary" data-copy="${esc(antigravityCli)}">
+						<span class="dashicons dashicons-terminal"></span> ${tr('copyCliCommand', 'Copy AGY Command')}
+					</button>
+					<button type="button" class="button button-secondary" data-copy="${esc(antigravityAuto)}">
+						<span class="dashicons dashicons-admin-generic"></span> Auto-Config Script
+					</button>
+					<button type="button" class="button button-secondary" data-action="probe">
+						<span class="dashicons dashicons-rest-api"></span> ${state.probeLoading ? tr('testingConnection', 'Testing...') : tr('testConnection', 'Test Connection')}
+					</button>
+				</div>
+
+				<p style="margin:8px 0 4px;"><strong>Antigravity Agent Config (<code>antigravity-mcp.json</code>):</strong></p>
+				<div class="wp-mcp-code">${esc(antigravityJson)}</div>
+
+				<p style="margin:12px 0 4px;"><strong>Antigravity 1-Line Auto-Config (Creates MCP server configuration):</strong></p>
+				<div class="wp-mcp-code">${esc(antigravityAuto)}</div>
+
+				<div class="wp-mcp-path-box">
+					<strong><span class="dashicons dashicons-location"></span> ${tr('configLocation', 'Config File Location')}:</strong>
+					<ul style="margin:4px 0 0 18px;">
+						<li><strong>Antigravity MCP Directory:</strong> <code>~/.gemini/antigravity/mcp/${esc(siteSlug)}.json</code></li>
+						<li><strong>Agent Config:</strong> Add under <code>mcpServers</code> in your Antigravity agent settings</li>
+					</ul>
+					<ul class="wp-mcp-steps-mini">
+						<li><span class="wp-mcp-step-num">1</span> <span>Run the 1-Line Auto-Config in your terminal or download <code>antigravity-mcp.json</code>.</span></li>
+						<li><span class="wp-mcp-step-num">2</span> <span>Antigravity connects over Streamable HTTP and discovers all tools, Gutenberg blocks, and WooCommerce resources.</span></li>
+						<li><span class="wp-mcp-step-num">3</span> <span>Prompt Antigravity with natural language: "Summarize WooCommerce sales" or "Draft a new Gutenberg post"!</span></li>
+					</ul>
+				</div>
+			`;
+		}
+
 		return `
 			<div class="wp-mcp-two-col">
 				<div class="postbox">
@@ -224,7 +412,7 @@
 								<tbody>
 									<tr>
 										<th scope="row"><label for="tok-label">Client Label</label></th>
-										<td><input id="tok-label" type="text" class="regular-text" value="Claude / Cursor Client" required /></td>
+										<td><input id="tok-label" type="text" class="regular-text" value="Claude / Cursor / Antigravity" required /></td>
 									</tr>
 									<tr>
 										<th scope="row"><label for="tok-preset">Permission Preset</label></th>
@@ -232,6 +420,7 @@
 											<select id="tok-preset">
 												<option value="read_only">Read Only (Tier 1 Safe Inspection)</option>
 												<option value="content_editor">Content &amp; SEO Editor</option>
+												<option value="seo_specialist">SEO Specialist (Read, SEO, Content)</option>
 												<option value="store_manager" selected>Store &amp; Content Manager (WooCommerce + Content)</option>
 												<option value="full_admin">Full Site Admin (Follows Enabled Modules)</option>
 											</select>
@@ -267,19 +456,74 @@
 				</div>
 
 				<div class="postbox">
-					<div class="postbox-header"><h2 class="hndle">AI Client Configuration</h2></div>
+					<div class="postbox-header"><h2 class="hndle">${tr('clientConnectTitle', 'AI Client Connection Hub')}</h2></div>
 					<div class="inside">
-						<p><strong>Streamable HTTP (Cursor, Antigravity, Modern Clients):</strong></p>
-						<div class="wp-mcp-code">${esc(clientConfigSnippet(tokVal))}</div>
-						<p><button type="button" class="button button-secondary" data-copy="${esc(clientConfigSnippet(tokVal))}">Copy HTTP JSON</button></p>
+						<!-- Client Tabs Switcher -->
+						<div class="wp-mcp-client-tabs">
+							<div class="wp-mcp-client-tab tab-claude ${activeClient === 'claude' ? 'active' : ''}" data-client-tab="claude">
+								<span class="wp-mcp-badge-claude">Anthropic</span>
+								<div class="wp-mcp-client-tab-title">
+									<span class="dashicons dashicons-laptop"></span>
+									${tr('clientClaude', 'Claude')}
+								</div>
+								<div class="wp-mcp-client-tab-desc">Claude Desktop &amp; Claude Code</div>
+							</div>
 
-						<p><strong>Local Stdio Bridge (Claude Desktop):</strong></p>
-						<div class="wp-mcp-code">${esc(stdioBridgeSnippet(tokVal))}</div>
-						<p>
-							<button type="button" class="button button-secondary" data-copy="${esc(stdioBridgeSnippet(tokVal))}">Copy Bridge JSON</button>
-							<button type="button" class="button button-primary" data-action="probe">Test Live Endpoint</button>
-						</p>
-						${state.probeResult ? `<div class="wp-mcp-code">${esc(JSON.stringify(state.probeResult, null, 2))}</div>` : ''}
+							<div class="wp-mcp-client-tab tab-codex ${activeClient === 'codex' ? 'active' : ''}" data-client-tab="codex">
+								<span class="wp-mcp-badge-codex">Cursor / OpenAI</span>
+								<div class="wp-mcp-client-tab-title">
+									<span class="dashicons dashicons-rest-api"></span>
+									${tr('clientCodex', 'Codex / Cursor')}
+								</div>
+								<div class="wp-mcp-client-tab-desc">Cursor IDE &amp; Codex CLI</div>
+							</div>
+
+							<div class="wp-mcp-client-tab tab-antigravity ${activeClient === 'antigravity' ? 'active' : ''}" data-client-tab="antigravity">
+								<span class="wp-mcp-badge-antigravity">Google DeepMind</span>
+								<div class="wp-mcp-client-tab-title">
+									<span class="dashicons dashicons-star-filled"></span>
+									${tr('clientAntigravity', 'Antigravity')}
+								</div>
+								<div class="wp-mcp-client-tab-desc">Google Agent &amp; AGY CLI</div>
+							</div>
+						</div>
+
+						<!-- Quick Token Status / Generator Bar -->
+						${tokVal ? `
+							<div class="wp-mcp-quick-token-banner">
+								<div><strong>✅ Active Token:</strong> <code>${esc(tokVal.substring(0, 20))}...</code> (injected into all configurations)</div>
+								<button type="button" class="button button-small" data-copy="${esc(tokVal)}">Copy Token</button>
+							</div>
+						` : `
+							<div class="wp-mcp-quick-token-alert">
+								<div><strong>⚡ Quick Setup:</strong> No token generated yet. Click to generate a live token and populate all configurations instantly:</div>
+								<button type="button" class="button button-primary" data-action="quick-generate-token">
+									${tr('quickGenerateToken', '⚡ 1-Click Generate Token & Connect')}
+								</button>
+							</div>
+						`}
+
+						<!-- Client Content -->
+						${clientDetailsHtml}
+
+						<!-- Probe / Diagnostic Result Box -->
+						${state.probeResult ? `
+							${state.probeResult.success ? `
+								<div class="wp-mcp-probe-success-box">
+									<strong><span class="dashicons dashicons-yes-alt"></span> ${tr('connectionReady', 'Endpoint ready & verified!')}</strong>
+									<br>
+									<span><strong>Status:</strong> HTTP ${esc(state.probeResult.status || 200)} OK &bull; <strong>Latency:</strong> ${esc(state.probeResult.latency || 0)}ms &bull; <strong>Protocol:</strong> 2025-03-26</span>
+									<br>
+									<span><strong>Transport:</strong> Streamable HTTP &amp; SSE &bull; <strong>Active Tools:</strong> ${(state.data.active_tools || []).length} Tools Ready &bull; Zero-Lockout Security Active</span>
+								</div>
+							` : `
+								<div class="wp-mcp-probe-error-box">
+									<strong><span class="dashicons dashicons-warning"></span> Connection Probe Failed</strong>
+									<br>
+									<span>${esc(state.probeResult.error || 'Endpoint returned HTTP ' + state.probeResult.status)}</span>
+								</div>
+							`}
+						` : ''}
 					</div>
 				</div>
 			</div>
@@ -320,7 +564,7 @@
 			<div class="postbox">
 				<div class="postbox-header"><h2 class="hndle">Install or Manage Plugin Add-ons</h2></div>
 				<div class="inside">
-					<p style="margin:0;">Each popular plugin integration runs as an independent add-on inside WP-MCP. Activate, deactivate, remove, or reinstall any bundled adapter anytime. Developers can also register custom integrations via the <code>wp_mcp_register_tools</code> WordPress hook.</p>
+					<p style="margin:0;">Each popular plugin integration runs as an independent add-on inside RickMCP. Activate, deactivate, remove, or reinstall any bundled adapter anytime. Developers can also register custom integrations via the <code>wp_mcp_register_tools</code> WordPress hook.</p>
 				</div>
 			</div>
 
@@ -431,6 +675,17 @@
 	function renderAuditTab() {
 		const logs = state.data.audit_logs || [];
 		return `
+			<div style="margin-bottom: 12px; display: flex; gap: 8px; align-items: center; justify-content: flex-end;">
+				<button type="button" class="button button-secondary" id="btn-export-csv">
+					<span class="dashicons dashicons-download" style="vertical-align:middle;"></span> ${esc(cfg.i18n.exportCsv || 'Export CSV')}
+				</button>
+				<button type="button" class="button button-secondary" id="btn-export-json">
+					<span class="dashicons dashicons-media-code" style="vertical-align:middle;"></span> ${esc(cfg.i18n.exportJson || 'Export JSON')}
+				</button>
+				<button type="button" class="button button-secondary" id="btn-prune-snapshots" title="Free up database storage by clearing old mutation snapshots">
+					<span class="dashicons dashicons-trash" style="vertical-align:middle;"></span> ${esc(cfg.i18n.pruneSnapshots || 'Prune Snapshots')}
+				</button>
+			</div>
 			<table class="wp-list-table widefat fixed striped">
 				<thead>
 					<tr>
@@ -515,15 +770,36 @@
 									</td>
 								</tr>
 								<tr>
+									<th scope="row">Draft-Only Policy</th>
+									<td>
+										<label><input type="checkbox" id="set-draft-only" ${s.enforce_draft_only ? 'checked' : ''} /> Force AI created posts and products to always be saved as <strong>Draft</strong></label>
+										<p class="description">Prevents AI from publishing content directly to live site without manual review.</p>
+									</td>
+								</tr>
+								<tr>
 									<th scope="row">Two-Phase Dry-Run</th>
 									<td>
 										<label><input type="checkbox" id="set-dry-run" ${s.require_dry_run_for_bulk ? 'checked' : ''} /> Require Dry-Run preview &amp; confirmation token for bulk/critical tools</label>
 									</td>
 								</tr>
 								<tr>
+									<th scope="row"><label for="set-confirm-ttl">Confirmation Token TTL</label></th>
+									<td>
+										<input id="set-confirm-ttl" type="number" class="small-text" min="1" max="60" value="${esc(s.confirmation_ttl_minutes || 10)}" />
+										<span>minutes validity for two-phase confirmation tokens</span>
+									</td>
+								</tr>
+								<tr>
 									<th scope="row">Mutation Snapshots</th>
 									<td>
 										<label><input type="checkbox" id="set-snapshots" ${s.enable_snapshots ? 'checked' : ''} /> Capture pre-mutation state snapshots for 1-click Rollback</label>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row"><label for="set-retention">Audit Log Retention</label></th>
+									<td>
+										<input id="set-retention" type="number" class="small-text" min="7" max="365" value="${esc(s.audit_retention_days || 90)}" />
+										<span>days to retain audit history</span>
 									</td>
 								</tr>
 								<tr>
@@ -537,6 +813,48 @@
 									<td>
 										<input id="set-rate" type="number" class="small-text" min="5" max="2000" value="${esc(s.rate_limit_per_minute)}" />
 										<span>requests per minute</span>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row"><label for="set-global-ip">Global IP Allowlist</label></th>
+									<td>
+										<textarea id="set-global-ip" rows="3" class="large-text code" placeholder="Optional comma- or newline-separated allowed IP addresses">${esc(s.global_ip_allowlist || '')}</textarea>
+										<p class="description">When configured, all incoming MCP calls must originate from these exact IP addresses.</p>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row"><label for="set-cors">Allowed CORS Origins</label></th>
+									<td>
+										<input id="set-cors" type="text" class="regular-text code" value="${esc(s.allowed_cors_origins || '')}" placeholder="e.g. * or https://claude.ai" />
+										<p class="description">Custom Access-Control-Allow-Origin header for browser or web-based AI clients.</p>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row"><label for="set-alert-email">Security Alert Email</label></th>
+									<td>
+										<input id="set-alert-email" type="email" class="regular-text" value="${esc(s.security_alert_email || '')}" placeholder="admin@example.com" />
+										<p class="description">Receives instant notifications for Tier 3/4 destructive events, rate limit spikes, or blocked IPs.</p>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row"><label for="set-webhook-url">Security Webhook URL</label></th>
+									<td>
+										<input id="set-webhook-url" type="url" class="regular-text code" value="${esc(s.security_webhook_url || '')}" placeholder="https://hooks.slack.com/services/... or Discord/Telegram webhook" />
+										<p class="description">Sends real-time JSON security alerts on critical events.</p>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row"><label for="set-max-upload">Max AI Upload Size</label></th>
+									<td>
+										<input id="set-max-upload" type="number" class="small-text" min="1" max="100" value="${esc(s.max_upload_size_mb || 10)}" />
+										<span>MB maximum file size for AI media sideloading</span>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row"><label for="set-mime-types">Allowed MIME Types</label></th>
+									<td>
+										<input id="set-mime-types" type="text" class="regular-text code" value="${esc(s.allowed_mime_types || 'image/jpeg,image/png,image/webp,image/gif')}" />
+										<p class="description">Comma-separated MIME types allowed for AI media uploads.</p>
 									</td>
 								</tr>
 								<tr>
@@ -608,7 +926,7 @@
 		return `
 			<div class="postbox">
 				<div class="postbox-header">
-					<h2 class="hndle">${isFa ? 'راهنمای کامل استفاده از WP-MCP' : 'WP-MCP Step-by-Step User Guide'}</h2>
+					<h2 class="hndle">${isFa ? 'راهنمای کامل استفاده از RickMCP' : 'RickMCP Step-by-Step User Guide'}</h2>
 				</div>
 				<div class="inside" dir="${isFa ? 'rtl' : 'ltr'}" style="text-align:${isFa ? 'right' : 'left'};">
 					<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
@@ -647,11 +965,12 @@
 								<td><strong>${isFa ? '۳. اتصال کلاینت' : '3. Connect AI'}</strong></td>
 								<td>
 									${isFa
-										? 'برای <strong>Cursor / Windsurf / Antigravity</strong> از بخش <em>Streamable HTTP JSON</em> و برای <strong>Claude Desktop</strong> از بخش <em>Local Stdio Bridge</em> کپی کرده و در فایل تنظیمات کلاینت قرار دهید:'
-										: 'Paste the <strong>Streamable HTTP JSON</strong> into Cursor, Windsurf, or Antigravity MCP settings, or paste the <strong>Local Stdio Bridge JSON</strong> into Claude Desktop config:'}
+										? 'در تب <strong>Quick Connect</strong> کلاینت مورد نظر خود (Claude، Codex یا Antigravity) را انتخاب کنید. کانفیگ آماده با ۱ کلیک قابل دانلود و کپی است:'
+										: 'In the <strong>Quick Connect</strong> tab, select your target AI client (Claude, Codex, or Antigravity). Download the ready-to-use config or copy terminal commands with 1 click:'}
 									<ul style="margin:6px 18px;">
-										<li><strong>Claude Desktop (macOS):</strong> <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></li>
-										<li><strong>Claude Desktop (Windows):</strong> <code>%APPDATA%\\Claude\\claude_desktop_config.json</code></li>
+										<li><strong>🟣 Claude (Desktop &amp; Code):</strong> ${isFa ? 'دانلود <code>claude_desktop_config.json</code> و قرار دادن در مسیر کلاینت، یا دستور ترمینال <code>claude mcp add</code>.' : 'Download <code>claude_desktop_config.json</code> into Claude desktop path, or run <code>claude mcp add</code>.'}</li>
+										<li><strong>🔵 Codex (Cursor &amp; VS Code):</strong> ${isFa ? 'دانلود <code>mcp.json</code> و قرار دادن در پوشه <code>.cursor/</code> پروژه، یا کپی تنظیمات Streamable HTTP در تنظیمات Cursor.' : 'Download <code>mcp.json</code> into project <code>.cursor/</code> folder, or paste Streamable HTTP into Cursor Settings.'}</li>
+										<li><strong>🌌 Antigravity (Google DeepMind):</strong> ${isFa ? 'دانلود <code>antigravity-mcp.json</code> یا اجرای اسکریپت خودکارسازی برای پوشه <code>~/.gemini/antigravity/mcp/</code>.' : 'Download <code>antigravity-mcp.json</code> into <code>~/.gemini/antigravity/mcp/</code> or run the 1-line auto-installer.'}</li>
 										<li><strong>Endpoint URL:</strong> <code>${esc(cfg.mcpUrl)}</code></li>
 										<li><strong>OAuth 2.1 + PKCE Metadata:</strong> <code>${esc((cfg.homeUrl || '') + '/.well-known/oauth-authorization-server')}</code></li>
 										<li><strong>WP-CLI Commands:</strong> <code>wp mcp status</code>, <code>wp mcp token create --preset=store_manager</code>, <code>wp mcp kill-switch on</code></li>
@@ -729,7 +1048,7 @@
 						<a href="${esc(author.url)}" target="_blank" rel="noopener noreferrer">${esc(author.name)}</a>
 					</h3>
 					<p>
-						<strong>WP-MCP</strong> is engineered by <strong><a href="${esc(author.url)}" target="_blank" rel="noopener noreferrer">${esc(author.name)}</a></strong> to connect WordPress &amp; WooCommerce sites natively to modern AI assistants using the official Model Context Protocol (MCP), while preserving full WordPress admin standards and security.
+						<strong>RickMCP</strong> is engineered by <strong><a href="${esc(author.url)}" target="_blank" rel="noopener noreferrer">${esc(author.name)}</a></strong> to connect WordPress &amp; WooCommerce sites natively to modern AI assistants using the official Model Context Protocol (MCP), while preserving full WordPress admin standards and security.
 					</p>
 
 					<div class="wp-mcp-author-grid">
@@ -771,7 +1090,7 @@
 		return `
 			<div class="wp-mcp-footer-credit">
 				<span>
-					WP-MCP v${esc(state.data.version)} — Built for WordPress by
+					RickMCP v${esc(state.data.version)} — Built for WordPress by
 					<a href="${esc(author.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(author.name)}</strong></a>
 				</span>
 				<span>
@@ -813,6 +1132,55 @@
 				render();
 			});
 		});
+
+		root.querySelectorAll('[data-client-tab]').forEach((btn) => {
+			btn.addEventListener('click', () => {
+				state.activeClient = btn.getAttribute('data-client-tab') || 'claude';
+				render();
+			});
+		});
+
+		root.querySelectorAll('[data-download-config]').forEach((btn) => {
+			btn.addEventListener('click', () => {
+				const client = btn.getAttribute('data-download-config') || state.activeClient || 'claude';
+				const tokVal = state.newToken ? state.newToken.token : '';
+				let filename = 'config.json';
+				let content = '';
+
+				if (client === 'claude') {
+					filename = 'claude_desktop_config.json';
+					content = getClaudeConfig(tokVal);
+				} else if (client === 'codex') {
+					filename = 'mcp.json';
+					content = getCodexConfig(tokVal);
+				} else if (client === 'antigravity') {
+					filename = 'antigravity-mcp.json';
+					content = getAntigravityConfig(tokVal);
+				}
+
+				downloadJsonFile(filename, content);
+				state.notice = `${filename} downloaded successfully!`;
+				state.noticeType = 'success';
+				render();
+			});
+		});
+
+		const quickTokenBtn = root.querySelector('[data-action="quick-generate-token"]');
+		if (quickTokenBtn) {
+			quickTokenBtn.addEventListener('click', async () => {
+				const clientName = state.activeClient ? state.activeClient.toUpperCase() : 'AI';
+				const res = await api('/admin/tokens', 'POST', {
+					label: `${clientName} Quick Connect`,
+					preset: 'full_admin',
+					ttl_days: 90,
+					allowed_ips: [],
+				});
+				state.newToken = res;
+				state.notice = '1-Click Token generated and injected into all client configurations!';
+				state.noticeType = 'success';
+				await loadState();
+			});
+		}
 
 		root.querySelectorAll('[data-guide-lang]').forEach((btn) => {
 			btn.addEventListener('click', () => {
@@ -868,8 +1236,28 @@
 		const probeBtn = root.querySelector('[data-action="probe"]');
 		if (probeBtn) {
 			probeBtn.addEventListener('click', async () => {
-				const res = await fetch(cfg.mcpUrl, { method: 'GET', credentials: 'same-origin' }).catch((err) => ({ error: err.message }));
-				state.probeResult = res.json ? await res.json() : res;
+				state.probeLoading = true;
+				render();
+				const t0 = performance.now();
+				try {
+					const res = await fetch(cfg.mcpUrl, { method: 'GET', credentials: 'same-origin' });
+					const latency = Math.round(performance.now() - t0);
+					const data = await res.json().catch(() => ({}));
+					state.probeResult = {
+						success: res.ok,
+						status: res.status,
+						latency,
+						data,
+					};
+				} catch (err) {
+					state.probeResult = {
+						success: false,
+						status: 0,
+						latency: Math.round(performance.now() - t0),
+						error: err.message,
+					};
+				}
+				state.probeLoading = false;
 				render();
 			});
 		}
@@ -928,13 +1316,65 @@
 				e.preventDefault();
 				await api('/admin/settings', 'POST', {
 					allow_app_passwords: document.getElementById('set-app-pw').checked,
+					enforce_draft_only: document.getElementById('set-draft-only').checked,
 					require_dry_run_for_bulk: document.getElementById('set-dry-run').checked,
+					confirmation_ttl_minutes: parseInt(document.getElementById('set-confirm-ttl').value, 10) || 10,
 					enable_snapshots: document.getElementById('set-snapshots').checked,
+					audit_retention_days: parseInt(document.getElementById('set-retention').value, 10) || 90,
 					enable_dynamic_rest: document.getElementById('set-dyn-rest').checked,
 					rate_limit_per_minute: parseInt(document.getElementById('set-rate').value, 10) || 120,
+					global_ip_allowlist: (document.getElementById('set-global-ip').value || '').trim(),
+					allowed_cors_origins: (document.getElementById('set-cors').value || '').trim(),
+					security_alert_email: (document.getElementById('set-alert-email').value || '').trim(),
+					security_webhook_url: (document.getElementById('set-webhook-url').value || '').trim(),
+					max_upload_size_mb: parseInt(document.getElementById('set-max-upload').value, 10) || 10,
+					allowed_mime_types: (document.getElementById('set-mime-types').value || '').trim(),
 					delete_data_on_uninstall: document.getElementById('set-uninstall').checked,
 				});
-				state.notice = 'Security settings saved.';
+				state.notice = 'Security & guardrail settings saved successfully.';
+				state.noticeType = 'success';
+				await loadState();
+			});
+		}
+
+		const btnExportCsv = document.getElementById('btn-export-csv');
+		if (btnExportCsv) {
+			btnExportCsv.addEventListener('click', async () => {
+				const res = await api('/admin/audit/export?format=csv', 'GET');
+				if (res && res.content) {
+					const blob = new Blob([res.content], { type: 'text/csv;charset=utf-8;' });
+					const link = document.createElement('a');
+					link.href = URL.createObjectURL(blob);
+					link.download = res.filename || 'wp-mcp-audit.csv';
+					link.click();
+					URL.revokeObjectURL(link.href);
+				}
+			});
+		}
+
+		const btnExportJson = document.getElementById('btn-export-json');
+		if (btnExportJson) {
+			btnExportJson.addEventListener('click', async () => {
+				const res = await api('/admin/audit/export?format=json', 'GET');
+				if (res && res.logs) {
+					const blob = new Blob([JSON.stringify(res.logs, null, 2)], { type: 'application/json' });
+					const link = document.createElement('a');
+					link.href = URL.createObjectURL(blob);
+					link.download = `wp-mcp-audit-${new Date().toISOString().slice(0, 10)}.json`;
+					link.click();
+					URL.revokeObjectURL(link.href);
+				}
+			});
+		}
+
+		const btnPruneSnapshots = document.getElementById('btn-prune-snapshots');
+		if (btnPruneSnapshots) {
+			btnPruneSnapshots.addEventListener('click', async () => {
+				if (!confirm('Are you sure you want to prune snapshots older than 30 days? Audit log event rows will be preserved.')) {
+					return;
+				}
+				const res = await api('/admin/audit/prune-snapshots', 'POST', { days: 30 });
+				state.notice = res.message || 'Snapshots pruned successfully.';
 				state.noticeType = 'success';
 				await loadState();
 			});
@@ -973,6 +1413,6 @@
 	}
 
 	loadState().catch((err) => {
-		root.innerHTML = `<div class="notice notice-error"><p>WP-MCP Error: ${esc(err.message)}</p></div>`;
+		root.innerHTML = `<div class="notice notice-error"><p>RickMCP Error: ${esc(err.message)}</p></div>`;
 	});
 })();

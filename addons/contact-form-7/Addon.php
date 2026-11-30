@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-MCP Add-on: Contact Form 7.
+ * RickMCP Add-on: Contact Form 7.
  *
  * @package WpMcp\Addons\Packages\ContactForm7
  */

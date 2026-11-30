@@ -242,6 +242,46 @@ class ContentModule implements ModuleInterface {
 			]
 		);
 
+		$registry->register_tool(
+			'wp_mcp_set_post_featured_image',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Set or Remove Post Featured Image',
+				'description' => 'Assign an attachment ID as featured image (thumbnail) or remove thumbnail from a post.',
+				'capability'  => 'edit_posts',
+				'risk_tier'   => 'standard',
+				'snapshot'    => static fn( array $args ): array => [
+					'type' => 'post',
+					'id'   => absint( $args['post_id'] ?? 0 ),
+				],
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'post_id' ],
+					'properties' => [
+						'post_id'  => [ 'type' => 'integer' ],
+						'media_id' => [ 'type' => 'integer', 'description' => 'Attachment ID to set, or 0/omit if remove=true.' ],
+						'remove'   => [ 'type' => 'boolean', 'default' => false, 'description' => 'Set to true to remove featured image.' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_set_featured_image' ],
+			]
+		);
+
+		$registry->register_resource_template(
+			'wordpress://posts/{id}',
+			[
+				'module'      => $this->get_id(),
+				'name'        => 'WordPress Post by ID',
+				'description' => 'Retrieve full content, Gutenberg blocks, and metadata for a specific post by ID.',
+				'mimeType'    => 'application/json',
+				'capability'  => 'edit_posts',
+				'callback'    => function ( array $params ) {
+					$post_id = absint( $params['id'] ?? 0 );
+					return $this->tool_get_post( [ 'post_id' => $post_id ] );
+				},
+			]
+		);
+
 		$registry->register_prompt(
 			'seo_content_audit',
 			[
@@ -362,6 +402,13 @@ class ContentModule implements ModuleInterface {
 		$post_type = sanitize_key( (string) ( $args['post_type'] ?? 'post' ) );
 		$status    = sanitize_key( (string) ( $args['status'] ?? 'draft' ) );
 
+		$settings        = \WpMcp\Plugin::get_settings();
+		$policy_enforced = false;
+		if ( ! empty( $settings['enforce_draft_only'] ) && 'draft' !== $status && 'pending' !== $status ) {
+			$status          = 'draft';
+			$policy_enforced = true;
+		}
+
 		if ( 'publish' === $status && ! current_user_can( 'publish_posts' ) ) {
 			return new \WP_Error( 'wp_mcp_forbidden', __( 'User cannot publish posts.', 'rickmcp' ) );
 		}
@@ -398,11 +445,16 @@ class ContentModule implements ModuleInterface {
 			set_post_thumbnail( $post_id, absint( $args['featured_media_id'] ) );
 		}
 
-		return [
+		$out = [
 			'id'        => (int) $post_id,
 			'status'    => get_post_status( $post_id ),
 			'permalink' => get_permalink( $post_id ),
 		];
+		if ( $policy_enforced ) {
+			$out['draft_policy_enforced'] = true;
+			$out['notice']                = __( 'Status was forced to draft by RickMCP security policy.', 'rickmcp' );
+		}
+		return $out;
 	}
 
 	/**
@@ -756,5 +808,49 @@ class ContentModule implements ModuleInterface {
 		}
 
 		return (string) ( $args['content'] ?? '' );
+	}
+
+	/**
+	 * Assign or remove featured image for a post.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_set_featured_image( array $args ) {
+		$post_id  = absint( $args['post_id'] ?? 0 );
+		$media_id = absint( $args['media_id'] ?? 0 );
+		$remove   = ! empty( $args['remove'] );
+
+		$post = get_post( $post_id );
+		if ( ! $post ) {
+			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'rickmcp' ) );
+		}
+
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return new \WP_Error( 'wp_mcp_forbidden', __( 'Cannot edit this post.', 'rickmcp' ) );
+		}
+
+		if ( $remove || 0 === $media_id ) {
+			delete_post_thumbnail( $post_id );
+			return [
+				'post_id'           => $post_id,
+				'featured_media_id' => 0,
+				'message'           => __( 'Featured image removed successfully.', 'rickmcp' ),
+			];
+		}
+
+		$media = get_post( $media_id );
+		if ( ! $media || 'attachment' !== $media->post_type ) {
+			return new \WP_Error( 'wp_mcp_invalid_media', __( 'Specified media_id is not a valid attachment.', 'rickmcp' ) );
+		}
+
+		set_post_thumbnail( $post_id, $media_id );
+
+		return [
+			'post_id'           => $post_id,
+			'featured_media_id' => $media_id,
+			'thumbnail_url'     => wp_get_attachment_image_url( $media_id, 'full' ) ?: '',
+			'message'           => __( 'Featured image updated successfully.', 'rickmcp' ),
+		];
 	}
 }

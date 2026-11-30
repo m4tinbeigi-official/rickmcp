@@ -256,7 +256,7 @@ class SystemModule implements ModuleInterface {
 				'wp_mcp_option_forbidden',
 				sprintf(
 					/* translators: %s: option name */
-					__( 'Option "%s" is not on the WP-MCP allowlist.', 'rickmcp' ),
+					__( 'Option "%s" is not on the RickMCP allowlist.', 'rickmcp' ),
 					$option_name
 				)
 			);

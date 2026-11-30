@@ -65,6 +65,22 @@ class AuditLogger {
 			[ '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
 		);
 
+		$risk   = (string) ( $entry['risk_tier'] ?? 'safe' );
+		$status = (string) ( $entry['status'] ?? 'success' );
+		if ( 'critical' === $risk || 'denied' === $status ) {
+			\WpMcp\Plugin::send_security_alert(
+				'Security Event: ' . (string) ( $entry['tool_name'] ?? 'Action' ),
+				sprintf(
+					"Tool: %s\nRisk Tier: %s\nStatus: %s\nIP: %s\nSummary: %s",
+					(string) ( $entry['tool_name'] ?? '' ),
+					$risk,
+					$status,
+					(string) ( $entry['ip_address'] ?? '' ),
+					$summary
+				)
+			);
+		}
+
 		return (int) $wpdb->insert_id;
 	}
 
@@ -82,10 +98,11 @@ class AuditLogger {
 		$limit  = max( 1, min( 200, $limit ) );
 		$offset = max( 0, $offset );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT id, user_id, token_id, tool_name, module, risk_tier, status, args_json, result_summary, target_type, target_id, (snapshot_json IS NOT NULL) AS has_snapshot, rolled_back_at, ip_address, created_at FROM `{$table}` ORDER BY id DESC LIMIT %d OFFSET %d",
+				'SELECT id, user_id, token_id, tool_name, module, risk_tier, status, args_json, result_summary, target_type, target_id, (snapshot_json IS NOT NULL) AS has_snapshot, rolled_back_at, ip_address, created_at FROM %i ORDER BY id DESC LIMIT %d OFFSET %d',
+				$table,
 				$limit,
 				$offset
 			),
@@ -120,9 +137,9 @@ class AuditLogger {
 		global $wpdb;
 
 		$table = $wpdb->prefix . 'wp_mcp_audit_logs';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$row = $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM `{$table}` WHERE id = %d LIMIT 1", $log_id ),
+			$wpdb->prepare( 'SELECT * FROM %i WHERE id = %d LIMIT 1', $table, $log_id ),
 			ARRAY_A
 		);
 
@@ -189,9 +206,9 @@ class AuditLogger {
 		$cutoff   = gmdate( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
 		$table    = $wpdb->prefix . 'wp_mcp_audit_logs';
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$deleted = $wpdb->query(
-			$wpdb->prepare( "DELETE FROM `{$table}` WHERE created_at < %s", $cutoff )
+			$wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s', $table, $cutoff )
 		);
 
 		return is_int( $deleted ) ? $deleted : 0;
@@ -243,5 +260,78 @@ class AuditLogger {
 			'rollbacks'     => $rollbacks,
 			'top_tools'     => $top_tools,
 		];
+	}
+
+	/**
+	 * Prune heavy snapshot JSON payloads older than $days (or all) to conserve database space while retaining log history.
+	 *
+	 * @param int|null $days Days threshold. If 0 or null, prunes snapshots older than 30 days.
+	 * @return int Number of rows where snapshots were pruned.
+	 */
+	public function prune_snapshots( ?int $days = 30 ): int {
+		global $wpdb;
+
+		$days   = max( 0, (int) ( $days ?? 30 ) );
+		$cutoff = gmdate( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
+		$table  = $wpdb->prefix . 'wp_mcp_audit_logs';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$affected = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET snapshot_json = NULL WHERE snapshot_json IS NOT NULL AND created_at < %s',
+				$table,
+				$cutoff
+			)
+		);
+
+		return is_int( $affected ) ? $affected : 0;
+	}
+
+	/**
+	 * Export audit log records as CSV string or structured array for JSON.
+	 *
+	 * @param string $format 'csv' or 'json'.
+	 * @param int    $limit  Maximum records to export.
+	 * @return array<int, array<string, mixed>>|string
+	 */
+	public function export_logs( string $format = 'csv', int $limit = 500 ) {
+		$logs = $this->get_logs( $limit, 0 );
+
+		if ( 'json' === $format ) {
+			return $logs;
+		}
+
+		$fp = fopen( 'php://temp', 'r+' );
+		if ( false === $fp ) {
+			return '';
+		}
+
+		fputcsv( $fp, [ 'id', 'timestamp', 'user_id', 'tool_name', 'module', 'risk_tier', 'status', 'ip_address', 'result_summary' ], ',', '"', '\\' );
+
+		foreach ( $logs as $row ) {
+			fputcsv(
+				$fp,
+				[
+					$row['id'] ?? '',
+					$row['created_at'] ?? '',
+					$row['user_id'] ?? '',
+					$row['tool_name'] ?? '',
+					$row['module'] ?? '',
+					$row['risk_tier'] ?? '',
+					$row['status'] ?? '',
+					$row['ip_address'] ?? '',
+					$row['result_summary'] ?? '',
+				],
+				',',
+				'"',
+				'\\'
+			);
+		}
+
+		rewind( $fp );
+		$csv = stream_get_contents( $fp );
+		fclose( $fp );
+
+		return is_string( $csv ) ? $csv : '';
 	}
 }

@@ -1,0 +1,16 @@
+{
+  "slug": "fluent-forms",
+  "name": "Fluent Forms Manager",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Forms",
+  "target_plugin": "Fluent Forms",
+  "target_plugin_file": "fluentform/fluentform.php",
+  "description": "Inspect Fluent Forms schemas and manage form submissions/entries.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\FluentForms\\Addon",
+  "tools": [
+    "wp_mcp_fluentforms_list_forms",
+    "wp_mcp_fluentforms_get_entries"
+  ]
+}

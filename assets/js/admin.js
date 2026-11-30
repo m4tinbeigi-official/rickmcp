@@ -19,6 +19,10 @@
 		activeTab: 'connect',
 		activeClient: 'claude',
 		guideLang: cfg.isRtl ? 'fa' : 'en',
+		addonCategory: 'all',
+		addonSearch: '',
+		addonOnlyDetected: false,
+		toolSearch: '',
 		data: null,
 		newToken: null,
 		probeResult: null,
@@ -560,17 +564,64 @@
 
 	function renderAddonsTab() {
 		const addons = state.data.addons || [];
+		const catCounts = {};
+		addons.forEach((a) => {
+			const c = a.category || 'General';
+			catCounts[c] = (catCounts[c] || 0) + 1;
+		});
+		const categories = Object.keys(catCounts).sort();
+
+		const filtered = addons.filter((a) => {
+			if (state.addonCategory !== 'all' && (a.category || 'General') !== state.addonCategory) return false;
+			if (state.addonOnlyDetected && !a.target_plugin_active) return false;
+			if (state.addonSearch) {
+				const q = state.addonSearch.toLowerCase();
+				const hay = `${a.name} ${a.slug} ${a.target_plugin} ${a.category} ${a.description} ${(a.tools || []).join(' ')}`.toLowerCase();
+				if (!hay.includes(q)) return false;
+			}
+			return true;
+		});
+
 		return `
 			<div class="postbox">
-				<div class="postbox-header"><h2 class="hndle">Install or Manage Plugin Add-ons</h2></div>
+				<div class="postbox-header"><h2 class="hndle">Install or Manage Plugin Add-ons (${addons.length})</h2></div>
 				<div class="inside">
-					<p style="margin:0;">Each popular plugin integration runs as an independent add-on inside RickMCP. Activate, deactivate, remove, or reinstall any bundled adapter anytime. Developers can also register custom integrations via the <code>wp_mcp_register_tools</code> WordPress hook.</p>
+					<p style="margin:0;">Each popular theme or plugin integration runs as an independent add-on inside RickMCP. Activate, deactivate, remove, or reinstall any bundled adapter anytime. Developers can also register custom integrations via the <code>wp_mcp_register_tools</code> WordPress hook.</p>
 				</div>
 			</div>
 
-			<div class="wp-mcp-plugin-cards">
-				${addons.map((a) => `
-					<div class="plugin-card">
+			<div class="wp-filter">
+				<ul class="filter-links">
+					<li>
+						<a href="#all" class="${state.addonCategory === 'all' ? 'current' : ''}" data-addon-cat="all">
+							All <span class="count">(${addons.length})</span>
+						</a>
+					</li>
+					${categories.map((cat) => `
+						<li>
+							<a href="#${esc(slugify(cat))}" class="${state.addonCategory === cat ? 'current' : ''}" data-addon-cat="${esc(cat)}">
+								${esc(cat)} <span class="count">(${catCounts[cat]})</span>
+							</a>
+						</li>
+					`).join('')}
+				</ul>
+				<div class="wp-mcp-filter-right">
+					<label class="wp-mcp-detected-toggle">
+						<input type="checkbox" id="wp-mcp-addon-detected-only" ${state.addonOnlyDetected ? 'checked' : ''} />
+						<span>Detected on Site</span>
+					</label>
+					<div class="search-form search-plugins">
+						<label class="screen-reader-text" for="wp-mcp-addon-search">Search Add-ons</label>
+						<input type="search" id="wp-mcp-addon-search" class="wp-filter-search" placeholder="Search themes, plugins, tools..." value="${esc(state.addonSearch)}" />
+					</div>
+				</div>
+			</div>
+
+			<div class="wp-mcp-plugin-cards" id="wp-mcp-addons-grid">
+				${filtered.length === 0 ? `
+					<div class="notice notice-info inline"><p>No add-ons match your current filter.</p></div>
+				` : filtered.map((a) => `
+					<div class="plugin-card" data-addon-card="${esc(a.slug)}">
 						<div class="plugin-card-top">
 							<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
 								<h3 style="margin:0;">${esc(a.name)}</h3>
@@ -585,7 +636,7 @@
 							</div>
 							<p style="margin:6px 0;">${esc(a.description)}</p>
 							<div class="wp-mcp-addon-tools">
-								<strong>Target Plugin (${esc(a.target_plugin)}):</strong>
+								<strong>Target (${esc(a.target_plugin)}):</strong>
 								${a.target_plugin_active ? '<span style="color:#006e1c;font-weight:600;">Active</span>' : '<span style="color:#8a6100;">Not Active on Site</span>'}
 								<br>
 								<strong>Tools (${(a.tools || []).length}):</strong> <code>${esc((a.tools || []).join(', '))}</code>
@@ -643,7 +694,10 @@
 				</div>
 			</div>
 
-			<h2>Registered MCP Tools (${tools.length})</h2>
+			<div class="wp-mcp-tools-header">
+				<h2>Registered MCP Tools (${tools.length})</h2>
+				<input type="search" id="wp-mcp-tool-search" class="regular-text" placeholder="Filter tools by name, module, or description..." value="${esc(state.toolSearch)}" />
+			</div>
 			<table class="wp-list-table widefat fixed striped">
 				<thead>
 					<tr>
@@ -654,11 +708,13 @@
 						<th scope="col" style="width:150px;">WP Capability</th>
 					</tr>
 				</thead>
-				<tbody>
+				<tbody id="wp-mcp-tools-tbody">
 					${tools.map((tool) => {
 						const isOff = disabledTools.includes(tool.name);
+						const hay = `${tool.name} ${tool.description} ${tool.module} ${tool.capability}`.toLowerCase();
+						const hidden = state.toolSearch && !hay.includes(state.toolSearch.toLowerCase());
 						return `
-							<tr>
+							<tr data-tool-search="${esc(hay)}" ${hidden ? 'style="display:none;"' : ''}>
 								<td><input type="checkbox" class="wp-mcp-tool-toggle" data-tool="${esc(tool.name)}" ${!isOff ? 'checked' : ''} /></td>
 								<td><strong><code>${esc(tool.name)}</code></strong><br><span class="description">${esc(tool.description)}</span></td>
 								<td><code>${esc(tool.module)}</code></td>
@@ -1227,6 +1283,48 @@
 				render();
 			});
 		});
+
+		root.querySelectorAll('[data-addon-cat]').forEach((el) => {
+			el.addEventListener('click', (e) => {
+				e.preventDefault();
+				state.addonCategory = el.getAttribute('data-addon-cat') || 'all';
+				render();
+			});
+		});
+
+		const addonDetectedEl = document.getElementById('wp-mcp-addon-detected-only');
+		if (addonDetectedEl) {
+			addonDetectedEl.addEventListener('change', () => {
+				state.addonOnlyDetected = addonDetectedEl.checked;
+				render();
+			});
+		}
+
+		const addonSearchEl = document.getElementById('wp-mcp-addon-search');
+		if (addonSearchEl) {
+			addonSearchEl.addEventListener('input', () => {
+				state.addonSearch = addonSearchEl.value;
+				const pos = addonSearchEl.selectionStart;
+				render();
+				const next = document.getElementById('wp-mcp-addon-search');
+				if (next) {
+					next.focus();
+					if (typeof pos === 'number') next.setSelectionRange(pos, pos);
+				}
+			});
+		}
+
+		const toolSearchEl = document.getElementById('wp-mcp-tool-search');
+		if (toolSearchEl) {
+			toolSearchEl.addEventListener('input', () => {
+				state.toolSearch = toolSearchEl.value;
+				const q = state.toolSearch.toLowerCase();
+				root.querySelectorAll('#wp-mcp-tools-tbody tr').forEach((row) => {
+					const hay = row.getAttribute('data-tool-search') || '';
+					row.style.display = (!q || hay.includes(q)) ? '' : 'none';
+				});
+			});
+		}
 
 		root.querySelectorAll('[data-client-tab]').forEach((btn) => {
 			btn.addEventListener('click', () => {

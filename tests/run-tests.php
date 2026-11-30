@@ -1205,6 +1205,12 @@ $wf_bad_ip = $wf_addon->tool_block_ip( [ 'ip' => 'not-an-ip' ] );
 assert_true( is_wp_error( $wf_bad_ip ) && 'wp_mcp_wordfence_invalid_ip' === $wf_bad_ip->get_error_code(), 'Wordfence block_ip rejects invalid IP address' );
 $wf_scan = $wf_addon->tool_trigger_scan();
 assert_true( ! empty( $wf_scan['scan_started'] ), 'Wordfence trigger_scan executes cleanly' );
+$wf_cfg = $wf_addon->tool_get_config();
+assert_true( array_key_exists( 'config', $wf_cfg ), 'Wordfence get_config returns config structure' );
+$wf_hits = $wf_addon->tool_list_live_traffic( [ 'limit' => 10 ] );
+assert_true( array_key_exists( 'hits', $wf_hits ), 'Wordfence list_live_traffic returns hits array' );
+$wf_bad_issue = $wf_addon->tool_resolve_issue( [ 'issue_id' => 0, 'action' => 'invalid' ] );
+assert_true( is_wp_error( $wf_bad_issue ) && 'wp_mcp_wordfence_invalid_issue' === $wf_bad_issue->get_error_code(), 'Wordfence resolve_issue validates issue_id and action' );
 
 echo "\n========================================\n";
 echo "Results: {$passed} passed, {$failed} failed.\n";

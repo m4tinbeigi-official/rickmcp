@@ -196,16 +196,6 @@ class RestController {
 				'permission_callback' => [ $this, 'permission_admin_only' ],
 			]
 		);
-
-		register_rest_route(
-			self::NAMESPACE,
-			'/admin/addons/upload',
-			[
-				'methods'             => 'POST',
-				'callback'            => [ $this, 'handle_admin_addon_upload' ],
-				'permission_callback' => [ $this, 'permission_admin_only' ],
-			]
-		);
 	}
 
 	/**
@@ -629,26 +619,5 @@ class RestController {
 
 		Plugin::instance()->boot_registry();
 		return new \WP_REST_Response( $res, 200 );
-	}
-
-	/**
-	 * Admin REST: upload and install a custom .zip add-on package.
-	 *
-	 * @param \WP_REST_Request $request REST request.
-	 */
-	public function handle_admin_addon_upload( \WP_REST_Request $request ): \WP_REST_Response {
-		if ( empty( $_FILES['addon_zip']['tmp_name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			return new \WP_REST_Response( [ 'error' => __( 'No ZIP archive uploaded.', 'wp-mcp' ) ], 400 );
-		}
-
-		$tmp = (string) $_FILES['addon_zip']['tmp_name']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing
-		$res = $this->addon_manager->install_from_zip( $tmp );
-
-		if ( is_wp_error( $res ) ) {
-			return new \WP_REST_Response( [ 'error' => $res->get_error_message() ], 400 );
-		}
-
-		Plugin::instance()->boot_registry();
-		return new \WP_REST_Response( $res, 201 );
 	}
 }

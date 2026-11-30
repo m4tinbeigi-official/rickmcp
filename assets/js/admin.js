@@ -319,12 +319,8 @@
 		return `
 			<div class="postbox">
 				<div class="postbox-header"><h2 class="hndle">Install or Manage Plugin Add-ons</h2></div>
-				<div class="inside" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-					<p style="margin:0;">Each popular plugin integration runs as an independent add-on inside WP-MCP. Activate, deactivate, delete, or upload custom add-on packages.</p>
-					<form id="wp-mcp-addon-upload-form" style="display:flex;gap:8px;align-items:center;">
-						<input id="wp-mcp-addon-zip" type="file" accept=".zip" required />
-						<button type="submit" class="button button-secondary">Install Add-on (.zip)</button>
-					</form>
+				<div class="inside">
+					<p style="margin:0;">Each popular plugin integration runs as an independent add-on inside WP-MCP. Activate, deactivate, remove, or reinstall any bundled adapter anytime. Developers can also register custom integrations via the <code>wp_mcp_register_tools</code> WordPress hook.</p>
 				</div>
 			</div>
 
@@ -974,33 +970,6 @@
 				await loadState();
 			});
 		});
-
-		const uploadForm = document.getElementById('wp-mcp-addon-upload-form');
-		if (uploadForm) {
-			uploadForm.addEventListener('submit', async (e) => {
-				e.preventDefault();
-				const fileInput = document.getElementById('wp-mcp-addon-zip');
-				if (!fileInput || !fileInput.files || !fileInput.files[0]) return;
-				const fd = new FormData();
-				fd.append('addon_zip', fileInput.files[0]);
-				const res = await fetch(`${cfg.restUrl}/admin/addons/upload`, {
-					method: 'POST',
-					headers: { 'X-WP-Nonce': cfg.nonce },
-					credentials: 'same-origin',
-					body: fd,
-				});
-				const json = await res.json().catch(() => ({}));
-				if (!res.ok) {
-					state.notice = `Upload failed: ${json.error || res.status}`;
-					state.noticeType = 'error';
-					render();
-					return;
-				}
-				state.notice = `Custom add-on "${json.slug}" installed successfully.`;
-				state.noticeType = 'success';
-				await loadState();
-			});
-		}
 	}
 
 	loadState().catch((err) => {

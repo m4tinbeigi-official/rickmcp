@@ -1,0 +1,17 @@
+{
+  "slug": "fluent-crm",
+  "name": "FluentCRM",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "CRM & Email Marketing",
+  "target_plugin": "FluentCRM",
+  "target_plugin_file": "fluent-crm/fluent-crm.php",
+  "description": "Inspect FluentCRM contacts, lists, tags, and campaigns.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\FluentCrm\\Addon",
+  "tools": [
+    "wp_mcp_fcrm_list_contacts",
+    "wp_mcp_fcrm_list_lists",
+    "wp_mcp_fcrm_list_tags"
+  ]
+}

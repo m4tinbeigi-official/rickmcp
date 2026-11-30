@@ -1133,6 +1133,68 @@ assert_true( isset( $exp_settings->get_data()['settings']['read_only_mode'] ), '
 $reset_res = $rest_ctrl->handle_admin_reset_settings();
 assert_true( ! empty( $reset_res->get_data()['reset'] ), 'Admin settings reset restores defaults cleanly' );
 
+echo "\n15. Extended Theme & Plugin Add-ons Catalog (47+ Add-ons)\n";
+$new_addon_slugs = [
+	'oceanwp-theme',
+	'hello-elementor-theme',
+	'neve-theme',
+	'blocksy-theme',
+	'salient-theme',
+	'avada-theme',
+	'beaver-builder',
+	'wpbakery',
+	'w3-total-cache',
+	'wp-super-cache',
+	'wp-optimize',
+	'solid-security',
+	'tablepress',
+	'popup-maker',
+	'fluent-crm',
+	'dokan',
+];
+
+$catalog_after = $addon_mgr->list_addons();
+assert_true( count( $catalog_after ) >= 47, 'Catalog contains 47+ bundled theme and plugin add-ons' );
+$catalog_slugs = array_column( $catalog_after, 'slug' );
+foreach ( $new_addon_slugs as $slug ) {
+	assert_true( in_array( $slug, $catalog_slugs, true ), "New add-on discovered in catalog: {$slug}" );
+}
+
+$test_registry = $plugin->get_registry();
+
+// Verify OceanWP Theme add-on registration & execution
+require_once WP_MCP_PATH . 'addons/oceanwp-theme/Addon.php';
+$oceanwp_addon = new \WpMcp\Addons\Packages\OceanwpTheme\Addon();
+$oceanwp_addon->register( $test_registry );
+$owp_upd = $oceanwp_addon->tool_update_setting( [ 'key' => 'ocean_header_style', 'value' => 'transparent' ] );
+assert_true( ! empty( $owp_upd['updated'] ) && 'transparent' === ( $oceanwp_addon->tool_get_settings( [ 'keys' => [ 'ocean_header_style' ] ] )['settings']['ocean_header_style'] ?? '' ), 'OceanWP add-on updates and reads theme_mods_oceanwp' );
+
+// Verify Avada Theme add-on registration & execution
+require_once WP_MCP_PATH . 'addons/avada-theme/Addon.php';
+$avada_addon = new \WpMcp\Addons\Packages\AvadaTheme\Addon();
+$avada_addon->register( $test_registry );
+$av_upd = $avada_addon->tool_update_option( [ 'key' => 'header_layout', 'value' => 'v3' ] );
+assert_true( ! empty( $av_upd['updated'] ) && 'v3' === ( $avada_addon->tool_get_options( [ 'keys' => [ 'header_layout' ] ] )['options']['header_layout'] ?? '' ), 'Avada add-on updates and reads fusion_options' );
+
+// Verify TablePress add-on registration & execution
+require_once WP_MCP_PATH . 'addons/tablepress/Addon.php';
+$tp_post_id = wp_insert_post( [ 'post_type' => 'tablepress_table', 'post_title' => 'Pricing Table', 'post_status' => 'publish', 'post_content' => wp_json_encode( [ [ 'Plan', 'Price' ], [ 'Pro', '$49' ] ] ) ] );
+update_option( 'tablepress_tables', [ 'table_post' => [ '1' => $tp_post_id ] ] );
+$tp_addon = new \WpMcp\Addons\Packages\Tablepress\Addon();
+$tp_addon->register( $test_registry );
+$tp_list = $tp_addon->tool_list_tables();
+assert_true( 1 === count( $tp_list['tables'] ) && 'Pricing Table' === $tp_list['tables'][0]['name'], 'TablePress add-on lists tables accurately' );
+$tp_upd = $tp_addon->tool_update_table( [ 'table_id' => '1', 'data' => [ [ 'Plan', 'Price' ], [ 'Pro', '$59' ] ] ] );
+assert_true( ! empty( $tp_upd['updated'] ) && '$59' === ( $tp_addon->tool_get_table( [ 'table_id' => '1' ] )['data'][1][1] ?? '' ), 'TablePress add-on updates and reads table rows' );
+
+// Verify Popup Maker add-on registration & execution
+require_once WP_MCP_PATH . 'addons/popup-maker/Addon.php';
+$pum_id = wp_insert_post( [ 'post_type' => 'popup', 'post_title' => 'Welcome Offer', 'post_status' => 'draft' ] );
+$pum_addon = new \WpMcp\Addons\Packages\PopupMaker\Addon();
+$pum_addon->register( $test_registry );
+$pum_tog = $pum_addon->tool_toggle_popup( [ 'popup_id' => $pum_id, 'enabled' => true ] );
+assert_true( ! empty( $pum_tog['updated'] ) && 'publish' === $pum_tog['status'], 'Popup Maker add-on toggles popup status cleanly' );
+
 echo "\n========================================\n";
 echo "Results: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

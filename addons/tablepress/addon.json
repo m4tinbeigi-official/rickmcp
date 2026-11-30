@@ -1,0 +1,17 @@
+{
+  "slug": "tablepress",
+  "name": "TablePress",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Content & Tables",
+  "target_plugin": "TablePress",
+  "target_plugin_file": "tablepress/tablepress.php",
+  "description": "List TablePress tables, inspect table rows/columns, and update table data with rollback.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Tablepress\\Addon",
+  "tools": [
+    "wp_mcp_tablepress_list_tables",
+    "wp_mcp_tablepress_get_table",
+    "wp_mcp_tablepress_update_table"
+  ]
+}

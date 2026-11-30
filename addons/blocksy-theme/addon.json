@@ -1,0 +1,18 @@
+{
+  "slug": "blocksy-theme",
+  "name": "Blocksy Theme Manager",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Themes",
+  "target_plugin": "Blocksy Theme",
+  "target_plugin_file": "blocksy/style.css",
+  "description": "Inspect and manage Blocksy theme mods, color palettes, header/footer builder, and Blocksy Companion page meta with rollback.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\BlocksyTheme\\Addon",
+  "tools": [
+    "wp_mcp_blocksy_get_settings",
+    "wp_mcp_blocksy_update_setting",
+    "wp_mcp_blocksy_get_page_meta",
+    "wp_mcp_blocksy_update_page_meta"
+  ]
+}

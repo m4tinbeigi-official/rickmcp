@@ -1,0 +1,17 @@
+{
+  "slug": "dokan",
+  "name": "Dokan Multivendor",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "E-Commerce",
+  "target_plugin": "Dokan",
+  "target_plugin_file": "dokan-lite/dokan.php",
+  "description": "Inspect Dokan multivendor marketplace vendors, withdraw requests, and global marketplace settings.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Dokan\\Addon",
+  "tools": [
+    "wp_mcp_dokan_list_vendors",
+    "wp_mcp_dokan_list_withdraws",
+    "wp_mcp_dokan_get_settings"
+  ]
+}

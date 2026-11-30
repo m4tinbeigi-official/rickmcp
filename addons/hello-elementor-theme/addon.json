@@ -1,0 +1,16 @@
+{
+  "slug": "hello-elementor-theme",
+  "name": "Hello Elementor Theme Manager",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Themes",
+  "target_plugin": "Hello Elementor",
+  "target_plugin_file": "hello-elementor/style.css",
+  "description": "Inspect and manage Hello Elementor theme settings (header/footer toggles, page title visibility, theme.css/reset.css) with rollback.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\HelloElementorTheme\\Addon",
+  "tools": [
+    "wp_mcp_hello_get_settings",
+    "wp_mcp_hello_update_setting"
+  ]
+}

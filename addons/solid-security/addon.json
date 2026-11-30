@@ -1,0 +1,16 @@
+{
+  "slug": "solid-security",
+  "name": "Solid Security (iThemes)",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Security",
+  "target_plugin": "Solid Security",
+  "target_plugin_file": "better-wp-security/better-wp-security.php",
+  "description": "Inspect Solid Security (iThemes Security) active modules, storage settings, and recent lockouts.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\SolidSecurity\\Addon",
+  "tools": [
+    "wp_mcp_solidsec_get_status",
+    "wp_mcp_solidsec_list_lockouts"
+  ]
+}

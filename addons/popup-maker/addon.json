@@ -1,0 +1,17 @@
+{
+  "slug": "popup-maker",
+  "name": "Popup Maker",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Marketing & Popups",
+  "target_plugin": "Popup Maker",
+  "target_plugin_file": "popup-maker/popup-maker.php",
+  "description": "List Popup Maker popups, inspect popup triggers/settings, and toggle popup status with rollback.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\PopupMaker\\Addon",
+  "tools": [
+    "wp_mcp_pum_list_popups",
+    "wp_mcp_pum_get_popup",
+    "wp_mcp_pum_toggle_popup"
+  ]
+}

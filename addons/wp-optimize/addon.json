@@ -1,0 +1,16 @@
+{
+  "slug": "wp-optimize",
+  "name": "WP-Optimize",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Performance & Cache",
+  "target_plugin": "WP-Optimize",
+  "target_plugin_file": "wp-optimize/wp-optimize.php",
+  "description": "Purge WP-Optimize page cache, inspect cache/minify status, and view database optimization summary.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\WpOptimize\\Addon",
+  "tools": [
+    "wp_mcp_wpo_purge_cache",
+    "wp_mcp_wpo_get_status"
+  ]
+}

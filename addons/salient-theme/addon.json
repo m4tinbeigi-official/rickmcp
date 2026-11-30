@@ -1,0 +1,18 @@
+{
+  "slug": "salient-theme",
+  "name": "Salient Theme Manager",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Themes",
+  "target_plugin": "Salient Theme",
+  "target_plugin_file": "salient/style.css",
+  "description": "Inspect and manage Salient theme Redux options (salient_redux) and Nectar per-page meta settings with rollback.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\SalientTheme\\Addon",
+  "tools": [
+    "wp_mcp_salient_get_options",
+    "wp_mcp_salient_update_option",
+    "wp_mcp_salient_get_page_meta",
+    "wp_mcp_salient_update_page_meta"
+  ]
+}

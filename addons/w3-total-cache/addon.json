@@ -1,0 +1,16 @@
+{
+  "slug": "w3-total-cache",
+  "name": "W3 Total Cache",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Performance & Cache",
+  "target_plugin": "W3 Total Cache",
+  "target_plugin_file": "w3-total-cache/w3-total-cache.php",
+  "description": "Flush all W3 Total Cache layers (page, minify, object, database) or specific post cache and inspect status.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\W3TotalCache\\Addon",
+  "tools": [
+    "wp_mcp_w3tc_flush",
+    "wp_mcp_w3tc_get_status"
+  ]
+}

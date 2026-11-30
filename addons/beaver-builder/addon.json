@@ -1,0 +1,17 @@
+{
+  "slug": "beaver-builder",
+  "name": "Beaver Builder",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Page Builders",
+  "target_plugin": "Beaver Builder",
+  "target_plugin_file": "bb-plugin/fl-builder.php",
+  "description": "Inspect Beaver Builder layout data, list saved templates, clear asset cache, and toggle builder status on posts.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\BeaverBuilder\\Addon",
+  "tools": [
+    "wp_mcp_bb_get_layout",
+    "wp_mcp_bb_list_templates",
+    "wp_mcp_bb_clear_cache"
+  ]
+}

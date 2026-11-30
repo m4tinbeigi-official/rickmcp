@@ -1,0 +1,16 @@
+{
+  "slug": "wp-super-cache",
+  "name": "WP Super Cache",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Performance & Cache",
+  "target_plugin": "WP Super Cache",
+  "target_plugin_file": "wp-super-cache/wp-cache.php",
+  "description": "Clear WP Super Cache site or post cache and inspect WP_CACHE status.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\WpSuperCache\\Addon",
+  "tools": [
+    "wp_mcp_wpsc_clear_cache",
+    "wp_mcp_wpsc_get_status"
+  ]
+}

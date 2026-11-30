@@ -19,6 +19,16 @@
   <i>Full-site administrative power, Gutenberg block awareness, 4-tier security guardrails, two-phase dry-run safety previews, and 1-click time-machine rollback.</i>
 </p>
 
+<p align="center">
+  <video src="./brag-output/brag.mp4" poster="./brag-output/brag.jpg" width="100%" controls>
+    <a href="./brag-output/brag.mp4">
+      <img src="./brag-output/brag.jpg" alt="Watch Rick MCP Launch Video" width="100%" />
+    </a>
+  </video>
+  <br>
+  <a href="./brag-output/brag.mp4">🎬 <b>Watch 20-Second Product Launch Video &amp; Animation (with Audio)</b></a>
+</p>
+
 [Quickstart](#-60-second-quickstart) • [What's New in v1.2.0](#-whats-new-in-v120) • [Architecture](#%EF%B8%8F-architecture) • [Client Setup](#-connect-your-favorite-ai-client) • [Capabilities](#-modular-capabilities-catalog) • [Add-ons](#-14-installable-famous-plugin--theme-add-ons) • [Security](#%EF%B8%8F-enterprise-4-tier-security-matrix) • [WP-CLI](#-wp-cli-command-reference)
 
 </div>

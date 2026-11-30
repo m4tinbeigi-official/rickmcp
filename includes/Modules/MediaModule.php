@@ -1,0 +1,227 @@
+<?php
+/**
+ * Media Library & SSRF-Safe Remote Image Sideload Module.
+ *
+ * @package WpMcp\Modules
+ */
+
+namespace WpMcp\Modules;
+
+use WpMcp\Mcp\Registry;
+use WpMcp\Security\Guard;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Manages WordPress media items, Alt Text SEO metadata, and safe URL sideloading.
+ */
+class MediaModule implements ModuleInterface {
+
+	public function get_id(): string {
+		return 'media';
+	}
+
+	public function is_available(): bool {
+		return true;
+	}
+
+	public function register( Registry $registry ): void {
+		$registry->register_tool(
+			'wp_mcp_list_media',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'List Media Library Assets',
+				'description' => 'Search WordPress Media Library items including missing Alt Text filters.',
+				'capability'  => 'upload_files',
+				'risk_tier'   => 'safe',
+				'inputSchema' => [
+					'type'       => 'object',
+					'properties' => [
+						'search'           => [ 'type' => 'string' ],
+						'missing_alt_only' => [ 'type' => 'boolean', 'default' => false ],
+						'per_page'         => [ 'type' => 'integer', 'default' => 25, 'maximum' => 100 ],
+					],
+				],
+				'callback'    => [ $this, 'tool_list_media' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_upload_media_from_url',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Upload Media from Public URL',
+				'description' => 'Safely download an image from a public HTTP/HTTPS URL (SSRF-guarded) into WordPress Media Library.',
+				'capability'  => 'upload_files',
+				'risk_tier'   => 'standard',
+				'annotations' => [ 'openWorldHint' => true ],
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'url' ],
+					'properties' => [
+						'url'      => [ 'type' => 'string' ],
+						'title'    => [ 'type' => 'string' ],
+						'alt_text' => [ 'type' => 'string' ],
+						'post_id'  => [ 'type' => 'integer', 'default' => 0 ],
+					],
+				],
+				'callback'    => [ $this, 'tool_upload_media_from_url' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_update_media_meta',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Update Media Title & Alt Text',
+				'description' => 'Update attachment title, caption, description, and Alt Text for accessibility and SEO.',
+				'capability'  => 'upload_files',
+				'risk_tier'   => 'standard',
+				'snapshot'    => static fn( array $args ): array => [
+					'type'    => 'post_meta',
+					'id'      => absint( $args['attachment_id'] ?? 0 ),
+					'context' => [ 'keys' => [ '_wp_attachment_image_alt' ] ],
+				],
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'attachment_id' ],
+					'properties' => [
+						'attachment_id' => [ 'type' => 'integer' ],
+						'title'         => [ 'type' => 'string' ],
+						'alt_text'      => [ 'type' => 'string' ],
+						'caption'       => [ 'type' => 'string' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_update_media_meta' ],
+			]
+		);
+	}
+
+	/**
+	 * List media attachments.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>
+	 */
+	public function tool_list_media( array $args ): array {
+		$query_args = [
+			'post_type'      => 'attachment',
+			'post_status'    => 'inherit',
+			'posts_per_page' => max( 1, min( 100, absint( $args['per_page'] ?? 25 ) ) ),
+		];
+
+		if ( ! empty( $args['search'] ) ) {
+			$query_args['s'] = sanitize_text_field( (string) $args['search'] );
+		}
+
+		if ( ! empty( $args['missing_alt_only'] ) ) {
+			$query_args['meta_query'] = [
+				'relation' => 'OR',
+				[
+					'key'     => '_wp_attachment_image_alt',
+					'compare' => 'NOT EXISTS',
+				],
+				[
+					'key'   => '_wp_attachment_image_alt',
+					'value' => '',
+				],
+			];
+		}
+
+		$query = new \WP_Query( $query_args );
+		$items = [];
+
+		foreach ( $query->posts as $att ) {
+			if ( ! $att instanceof \WP_Post ) {
+				continue;
+			}
+			$items[] = [
+				'id'       => (int) $att->ID,
+				'title'    => $att->post_title,
+				'mime'     => $att->post_mime_type,
+				'url'      => wp_get_attachment_url( $att->ID ),
+				'alt_text' => (string) get_post_meta( $att->ID, '_wp_attachment_image_alt', true ),
+			];
+		}
+
+		return [ 'items' => $items ];
+	}
+
+	/**
+	 * Download and sideload a remote image URL with strict SSRF protection.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_upload_media_from_url( array $args ) {
+		$url   = esc_url_raw( (string) ( $args['url'] ?? '' ) );
+		$valid = Guard::validate_remote_url( $url );
+		if ( is_wp_error( $valid ) ) {
+			return $valid;
+		}
+
+		if ( ! function_exists( 'media_sideload_image' ) && defined( 'ABSPATH' ) ) {
+			if ( file_exists( ABSPATH . 'wp-admin/includes/media.php' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/media.php';
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+				require_once ABSPATH . 'wp-admin/includes/image.php';
+			}
+		}
+
+		$post_id = absint( $args['post_id'] ?? 0 );
+		$title   = sanitize_text_field( (string) ( $args['title'] ?? '' ) );
+
+		$att_id = media_sideload_image( $url, $post_id, $title, 'id' );
+		if ( is_wp_error( $att_id ) ) {
+			return $att_id;
+		}
+
+		if ( ! empty( $args['alt_text'] ) ) {
+			update_post_meta( (int) $att_id, '_wp_attachment_image_alt', sanitize_text_field( (string) $args['alt_text'] ) );
+		}
+
+		return [
+			'id'  => (int) $att_id,
+			'url' => wp_get_attachment_url( (int) $att_id ),
+		];
+	}
+
+	/**
+	 * Update attachment metadata.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_update_media_meta( array $args ) {
+		$att_id = absint( $args['attachment_id'] ?? 0 );
+		$post   = get_post( $att_id );
+
+		if ( ! $post instanceof \WP_Post || 'attachment' !== $post->post_type ) {
+			return new \WP_Error( 'wp_mcp_media_not_found', __( 'Attachment not found.', 'wp-mcp' ) );
+		}
+
+		$update = [ 'ID' => $att_id ];
+		if ( isset( $args['title'] ) ) {
+			$update['post_title'] = sanitize_text_field( (string) $args['title'] );
+		}
+		if ( isset( $args['caption'] ) ) {
+			$update['post_excerpt'] = sanitize_textarea_field( (string) $args['caption'] );
+		}
+
+		if ( count( $update ) > 1 ) {
+			wp_update_post( wp_slash( $update ) );
+		}
+
+		if ( isset( $args['alt_text'] ) ) {
+			update_post_meta( $att_id, '_wp_attachment_image_alt', sanitize_text_field( (string) $args['alt_text'] ) );
+		}
+
+		return [
+			'id'       => $att_id,
+			'updated'  => true,
+			'alt_text' => (string) get_post_meta( $att_id, '_wp_attachment_image_alt', true ),
+		];
+	}
+}

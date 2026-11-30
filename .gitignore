@@ -1,0 +1,23 @@
+# Dependencies & Build Artifacts
+/vendor/
+/node_modules/
+package-lock.json
+composer.lock
+
+# Environment & IDE
+.env
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# WordPress Local Test Files
+wp-tests-config.php
+/tests/tmp-content/
+/dist/
+*.log
+*.zip
+
+# Agent credential safety (Spec Kit recommendation)
+.agents/secrets/
+*.token

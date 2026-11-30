@@ -1,0 +1,227 @@
+/* Native WordPress Admin Integration Styles for WP-MCP */
+
+.wp-mcp-wrap .wp-heading-inline .dashicons {
+	font-size: 24px;
+	width: 24px;
+	height: 24px;
+	vertical-align: middle;
+	margin-inline-end: 6px;
+	color: #2271b1;
+}
+
+.wp-mcp-version-badge {
+	display: inline-block;
+	font-size: 12px;
+	font-weight: 400;
+	color: #50575e;
+	background: #f0f0f1;
+	border: 1px solid #c3c4c7;
+	border-radius: 3px;
+	padding: 1px 7px;
+	margin-inline-start: 8px;
+	vertical-align: middle;
+}
+
+.wp-mcp-top-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	vertical-align: middle;
+	margin-inline-start: 10px;
+}
+
+.wp-mcp-nav-tabs {
+	margin-top: 14px;
+	margin-bottom: 18px;
+}
+
+.wp-mcp-nav-tabs .nav-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.wp-mcp-nav-tabs .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+}
+
+.wp-mcp-columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 310px;
+	gap: 20px;
+	align-items: start;
+}
+
+@media (max-width: 960px) {
+	.wp-mcp-columns {
+		grid-template-columns: 1fr;
+	}
+}
+
+.wp-mcp-two-col {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+	gap: 18px;
+}
+
+.wp-mcp-wrap .postbox {
+	margin-bottom: 18px;
+}
+
+.wp-mcp-wrap .postbox .postbox-header {
+	padding: 0 12px;
+}
+
+.wp-mcp-wrap .postbox .hndle {
+	font-size: 14px;
+	padding: 10px 0;
+	margin: 0;
+	cursor: default;
+}
+
+.wp-mcp-code {
+	background: #f6f7f7;
+	color: #1d2327;
+	border: 1px solid #c3c4c7;
+	border-radius: 3px;
+	padding: 10px 12px;
+	font-family: Consolas, Monaco, monospace;
+	font-size: 12px;
+	overflow-x: auto;
+	white-space: pre;
+	margin: 8px 0;
+	direction: ltr;
+	text-align: left;
+}
+
+.wp-mcp-status-pill {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 3px;
+	font-size: 11px;
+	font-weight: 600;
+	border: 1px solid transparent;
+}
+
+.wp-mcp-pill-safe {
+	background: #edfaef;
+	color: #006e1c;
+	border-color: #68de7c;
+}
+
+.wp-mcp-pill-standard {
+	background: #f0f6fc;
+	color: #135e96;
+	border-color: #72aee6;
+}
+
+.wp-mcp-pill-bulk {
+	background: #fcf9e8;
+	color: #8a6100;
+	border-color: #dba617;
+}
+
+.wp-mcp-pill-critical {
+	background: #fcf0f1;
+	color: #b32d2e;
+	border-color: #e65054;
+}
+
+/* Native WordPress Plugin Cards Layout (matches wp-admin/plugin-install.php) */
+.wp-mcp-plugin-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+	gap: 16px;
+}
+
+.wp-mcp-plugin-cards .plugin-card {
+	width: 100%;
+	margin: 0;
+	float: none;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+}
+
+.wp-mcp-plugin-cards .plugin-card-top {
+	min-height: 135px;
+	padding: 16px 18px;
+}
+
+.wp-mcp-plugin-cards .plugin-card-bottom {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.wp-mcp-addon-meta {
+	font-size: 12px;
+	color: #50575e;
+	margin: 4px 0 8px;
+}
+
+.wp-mcp-addon-tools {
+	font-size: 11px;
+	color: #646970;
+	margin-top: 8px;
+	word-break: break-word;
+}
+
+.wp-mcp-author-links {
+	list-style: none;
+	margin: 10px 0 0;
+	padding: 0;
+}
+
+.wp-mcp-author-links li {
+	margin-bottom: 8px;
+}
+
+.wp-mcp-author-links a {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	text-decoration: none;
+}
+
+.wp-mcp-author-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 12px;
+	margin-top: 14px;
+}
+
+.wp-mcp-social-card {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 14px;
+	background: #f6f7f7;
+	border: 1px solid #c3c4c7;
+	border-radius: 3px;
+	text-decoration: none;
+	color: #1d2327;
+}
+
+.wp-mcp-social-card:hover {
+	border-color: #2271b1;
+	color: #2271b1;
+	background: #ffffff;
+}
+
+.wp-mcp-footer-credit {
+	margin-top: 24px;
+	padding-top: 12px;
+	border-top: 1px solid #dcdcde;
+	color: #646970;
+	font-size: 12px;
+	display: flex;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px;
+}

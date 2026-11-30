@@ -1,0 +1,18 @@
+{
+  "slug": "elementor",
+  "name": "Elementor Page Builder",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Page Builders",
+  "target_plugin": "Elementor",
+  "target_plugin_file": "elementor/elementor.php",
+  "description": "Inspect Elementor page widget trees, update widget text/headings/buttons with snapshot rollback, list saved templates, and regenerate Elementor CSS cache.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Elementor\\Addon",
+  "tools": [
+    "wp_mcp_elementor_get_page_data",
+    "wp_mcp_elementor_update_widget_text",
+    "wp_mcp_elementor_list_templates",
+    "wp_mcp_elementor_clear_cache"
+  ]
+}

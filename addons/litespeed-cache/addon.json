@@ -1,0 +1,16 @@
+{
+  "slug": "litespeed-cache",
+  "name": "LiteSpeed Cache",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Performance & Cache",
+  "target_plugin": "LiteSpeed Cache",
+  "target_plugin_file": "litespeed-cache/litespeed-cache.php",
+  "description": "Purge LiteSpeed full site cache, specific URLs, or post caches cleanly and inspect cache status.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\LiteSpeedCache\\Addon",
+  "tools": [
+    "wp_mcp_lscache_purge",
+    "wp_mcp_lscache_get_status"
+  ]
+}

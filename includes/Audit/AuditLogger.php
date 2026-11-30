@@ -1,0 +1,178 @@
+<?php
+/**
+ * Structured AI action audit logger and rollback coordinator.
+ *
+ * @package WpMcp\Audit
+ */
+
+namespace WpMcp\Audit;
+
+use WpMcp\Security\Guard;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Records every MCP tool execution and provides query/rollback APIs for the admin UI.
+ */
+class AuditLogger {
+
+	private SnapshotManager $snapshot_manager;
+
+	public function __construct( SnapshotManager $snapshot_manager ) {
+		$this->snapshot_manager = $snapshot_manager;
+	}
+
+	/**
+	 * Persist an audit log entry.
+	 *
+	 * @param array<string, mixed> $entry Log fields.
+	 */
+	public function log( array $entry ): int {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'wp_mcp_audit_logs';
+		$args  = $entry['args'] ?? [];
+
+		if ( is_array( $args ) ) {
+			unset( $args['confirmation_token'] );
+		}
+
+		$args_json     = Guard::redact_secrets( (string) wp_json_encode( $args ) );
+		$snapshot_json = ! empty( $entry['snapshot'] ) ? wp_json_encode( $entry['snapshot'] ) : null;
+		$summary       = Guard::redact_secrets( (string) ( $entry['result_summary'] ?? '' ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$wpdb->insert(
+			$table,
+			[
+				'user_id'        => (int) ( $entry['user_id'] ?? 0 ),
+				'token_id'       => (int) ( $entry['token_id'] ?? 0 ),
+				'tool_name'      => sanitize_text_field( (string) ( $entry['tool_name'] ?? '' ) ),
+				'module'         => sanitize_text_field( (string) ( $entry['module'] ?? 'core' ) ),
+				'risk_tier'      => sanitize_text_field( (string) ( $entry['risk_tier'] ?? 'safe' ) ),
+				'status'         => sanitize_text_field( (string) ( $entry['status'] ?? 'success' ) ),
+				'args_json'      => $args_json,
+				'result_summary' => substr( $summary, 0, 1000 ),
+				'target_type'    => isset( $entry['target_type'] ) ? sanitize_text_field( (string) $entry['target_type'] ) : null,
+				'target_id'      => isset( $entry['target_id'] ) ? sanitize_text_field( (string) $entry['target_id'] ) : null,
+				'snapshot_json'  => $snapshot_json,
+				'rolled_back_at' => null,
+				'ip_address'     => sanitize_text_field( (string) ( $entry['ip_address'] ?? '' ) ),
+				'created_at'     => gmdate( 'Y-m-d H:i:s' ),
+			],
+			[ '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
+		);
+
+		return (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * Fetch recent audit log rows for the admin timeline.
+	 *
+	 * @param int $limit  Maximum rows.
+	 * @param int $offset Row offset.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function get_logs( int $limit = 50, int $offset = 0 ): array {
+		global $wpdb;
+
+		$table  = $wpdb->prefix . 'wp_mcp_audit_logs';
+		$limit  = max( 1, min( 200, $limit ) );
+		$offset = max( 0, $offset );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT id, user_id, token_id, tool_name, module, risk_tier, status, args_json, result_summary, target_type, target_id, (snapshot_json IS NOT NULL) AS has_snapshot, rolled_back_at, ip_address, created_at FROM `{$table}` ORDER BY id DESC LIMIT %d OFFSET %d",
+				$limit,
+				$offset
+			),
+			ARRAY_A
+		);
+
+		if ( ! is_array( $rows ) ) {
+			return [];
+		}
+
+		return array_map(
+			static function ( array $row ): array {
+				$row['id']           = (int) $row['id'];
+				$row['user_id']      = (int) $row['user_id'];
+				$row['token_id']     = (int) $row['token_id'];
+				$row['has_snapshot'] = ! empty( $row['has_snapshot'] );
+				$row['args']         = json_decode( (string) ( $row['args_json'] ?? '{}' ), true ) ?: [];
+				unset( $row['args_json'] );
+				return $row;
+			},
+			$rows
+		);
+	}
+
+	/**
+	 * Roll back a previously logged action using its stored snapshot.
+	 *
+	 * @param int $log_id Audit log record ID.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function rollback_log( int $log_id ) {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'wp_mcp_audit_logs';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row = $wpdb->get_row(
+			$wpdb->prepare( "SELECT * FROM `{$table}` WHERE id = %d LIMIT 1", $log_id ),
+			ARRAY_A
+		);
+
+		if ( ! is_array( $row ) ) {
+			return new \WP_Error( 'wp_mcp_log_not_found', __( 'Audit log entry not found.', 'wp-mcp' ) );
+		}
+
+		if ( ! empty( $row['rolled_back_at'] ) ) {
+			return new \WP_Error( 'wp_mcp_already_rolled_back', __( 'This entry has already been rolled back.', 'wp-mcp' ) );
+		}
+
+		if ( empty( $row['snapshot_json'] ) ) {
+			return new \WP_Error( 'wp_mcp_no_snapshot', __( 'No snapshot available for this audit entry.', 'wp-mcp' ) );
+		}
+
+		$snapshot = json_decode( (string) $row['snapshot_json'], true );
+		if ( ! is_array( $snapshot ) ) {
+			return new \WP_Error( 'wp_mcp_corrupt_snapshot', __( 'Snapshot payload could not be decoded.', 'wp-mcp' ) );
+		}
+
+		$result = $this->snapshot_manager->restore( $snapshot );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->update(
+			$table,
+			[ 'rolled_back_at' => gmdate( 'Y-m-d H:i:s' ) ],
+			[ 'id' => $log_id ],
+			[ '%s' ],
+			[ '%d' ]
+		);
+
+		$this->log(
+			[
+				'user_id'        => get_current_user_id(),
+				'token_id'       => 0,
+				'tool_name'      => 'wp_mcp_admin_rollback',
+				'module'         => (string) $row['module'],
+				'risk_tier'      => 'standard',
+				'status'         => 'success',
+				'args'           => [ 'rolled_back_log_id' => $log_id ],
+				'result_summary' => sprintf( 'Rolled back log #%d (%s)', $log_id, $row['tool_name'] ),
+				'target_type'    => $row['target_type'],
+				'target_id'      => $row['target_id'],
+				'ip_address'     => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '127.0.0.1',
+			]
+		);
+
+		return $result;
+	}
+}

@@ -1,0 +1,17 @@
+{
+  "slug": "contact-form-7",
+  "name": "Contact Form 7",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Forms",
+  "target_plugin": "Contact Form 7",
+  "target_plugin_file": "contact-form-7/wp-contact-form-7.php",
+  "description": "List, inspect, create, and edit Contact Form 7 forms, form markup templates, and mail recipient settings.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\ContactForm7\\Addon",
+  "tools": [
+    "wp_mcp_cf7_list_forms",
+    "wp_mcp_cf7_get_form",
+    "wp_mcp_cf7_save_form"
+  ]
+}

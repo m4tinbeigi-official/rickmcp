@@ -1,0 +1,17 @@
+{
+  "slug": "redirection",
+  "name": "Redirection Manager",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "SEO & Traffic",
+  "target_plugin": "Redirection",
+  "target_plugin_file": "redirection/redirection.php",
+  "description": "List 301/302/307 redirects, add new SEO redirect rules, and delete obsolete redirects safely with Dry-Run confirmation.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Redirection\\Addon",
+  "tools": [
+    "wp_mcp_redirection_list_rules",
+    "wp_mcp_redirection_create_rule",
+    "wp_mcp_redirection_delete_rule"
+  ]
+}

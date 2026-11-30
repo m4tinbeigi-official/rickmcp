@@ -1,0 +1,28 @@
+{
+  "name": "wp-mcp/wp-mcp",
+  "description": "Official-grade WordPress & WooCommerce Model Context Protocol (MCP) Server Plugin for full-site AI management with multi-layer security.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "homepage": "https://ricksanchez.ir",
+  "authors": [
+    {
+      "name": "Rick Sanchez",
+      "homepage": "https://ricksanchez.ir"
+    }
+  ],
+  "require": {
+    "php": ">=8.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "WpMcp\\": "includes/"
+    }
+  },
+  "scripts": {
+    "test": "php tests/run-tests.php",
+    "lint": "find . -maxdepth 4 -name '*.php' -not -path './vendor/*' -exec php -l {} +"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

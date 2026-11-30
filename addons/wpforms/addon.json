@@ -1,0 +1,17 @@
+{
+  "slug": "wpforms",
+  "name": "WPForms",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Forms",
+  "target_plugin": "WPForms",
+  "target_plugin_file": "wpforms-lite/wpforms.php",
+  "description": "List WPForms forms, inspect JSON form field definitions, and create or update WPForms schemas.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\WpForms\\Addon",
+  "tools": [
+    "wp_mcp_wpforms_list_forms",
+    "wp_mcp_wpforms_get_form",
+    "wp_mcp_wpforms_save_form"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "slug": "acf",
+  "name": "Advanced Custom Fields (ACF)",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Custom Fields",
+  "target_plugin": "Advanced Custom Fields",
+  "target_plugin_file": "advanced-custom-fields/acf.php",
+  "description": "Discover ACF field groups and read/update structured ACF field values on posts, pages, products, and options with snapshot rollback.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Acf\\Addon",
+  "tools": [
+    "wp_mcp_acf_list_field_groups",
+    "wp_mcp_acf_get_fields",
+    "wp_mcp_acf_update_fields"
+  ]
+}

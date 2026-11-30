@@ -1,0 +1,463 @@
+<?php
+/**
+ * Exhaustive Automated Test Suite for WP-MCP.
+ *
+ * @package WpMcp\Tests
+ */
+
+require_once __DIR__ . '/bootstrap.php';
+
+use WpMcp\Activator;
+use WpMcp\Plugin;
+use WpMcp\Security\Guard;
+use WpMcp\Security\TokenManager;
+
+$passed = 0;
+$failed = 0;
+
+function assert_true( bool $cond, string $message ): void {
+	global $passed, $failed;
+	if ( $cond ) {
+		++$passed;
+		echo "  [PASS] {$message}\n";
+	} else {
+		++$failed;
+		echo "  [FAIL] {$message}\n";
+	}
+}
+
+function assert_same( $expected, $actual, string $message ): void {
+	global $passed, $failed;
+	if ( $expected === $actual ) {
+		++$passed;
+		echo "  [PASS] {$message}\n";
+	} else {
+		++$failed;
+		echo "  [FAIL] {$message} (expected " . var_export( $expected, true ) . ", got " . var_export( $actual, true ) . ")\n";
+	}
+}
+
+echo "Running WP-MCP Automated Test Suite...\n\n";
+
+// --- 1. Activation & Default Safe Opt-In Settings ---
+echo "1. Activation & Default Settings\n";
+Activator::activate();
+$settings = Plugin::get_settings();
+assert_true( ! empty( $settings['enabled_modules']['content'] ), 'Content module enabled by default' );
+assert_true( ! empty( $settings['enabled_modules']['woocommerce'] ), 'WooCommerce module enabled by default' );
+assert_true( empty( $settings['enabled_modules']['users'] ), 'Users module disabled by default (Opt-In)' );
+assert_true( empty( $settings['enabled_modules']['system'] ), 'System module disabled by default (Opt-In)' );
+assert_true( empty( $settings['enabled_modules']['plugins'] ), 'Plugins module disabled by default (Opt-In)' );
+
+// Boot plugin + third-party custom tool hook.
+add_action(
+	'wp_mcp_register_tools',
+	static function ( \WpMcp\Mcp\Registry $registry ): void {
+		$registry->register_tool(
+			'custom_echo_tool',
+			[
+				'module'     => 'discovery',
+				'title'      => 'Custom Hook Tool',
+				'capability' => 'read',
+				'risk_tier'  => 'safe',
+				'callback'   => static fn( array $args ): array => [ 'echoed' => $args['msg'] ?? 'ok' ],
+			]
+		);
+	}
+);
+$plugin = Plugin::instance();
+$plugin->init();
+$plugin->boot_registry();
+
+// --- 2. Token Management & Authentication ---
+echo "\n2. Scoped Token Management & Authenticator\n";
+$tok_mgr    = $plugin->get_token_manager();
+$full_tok   = $tok_mgr->create_token( 1, 'Full Admin', TokenManager::PRESETS['full_admin'], [ '127.0.0.1' ], 30 );
+$ro_tok     = $tok_mgr->create_token( 2, 'Read Only Editor', TokenManager::PRESETS['read_only'] );
+assert_true( ! is_wp_error( $full_tok ) && 0 === strpos( $full_tok['token'], 'wpmcp_live_' ), 'Full admin token generated with wpmcp_live_ prefix' );
+assert_same( 2, count( $tok_mgr->list_tokens() ), 'Two tokens stored without plaintext exposure' );
+
+$blocked_ip = $tok_mgr->verify_token( $full_tok['token'], '198.51.100.9' );
+assert_true( is_wp_error( $blocked_ip ) && 'wp_mcp_ip_blocked' === $blocked_ip->get_error_code(), 'Token rejects unauthorized IP address' );
+
+$req = new WP_REST_Request( 'POST', '/wp-mcp/v1/mcp' );
+$req->set_header( 'Authorization', 'Bearer ' . $full_tok['token'] );
+$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+$auth_res = $plugin->get_rest_controller()->permission_mcp_request( $req );
+assert_same( true, $auth_res, 'Bearer token passes REST permission_mcp_request' );
+assert_same( 1, get_current_user_id(), 'Authenticator switches active WordPress user to token owner' );
+
+// Test Application Password fallback.
+$app_req = new WP_REST_Request( 'POST', '/wp-mcp/v1/mcp' );
+$app_req->set_header( 'Authorization', 'Basic ' . base64_encode( 'admin:valid-app-pass' ) );
+assert_same( true, $plugin->get_rest_controller()->permission_mcp_request( $app_req ), 'Application Password Basic Auth succeeds' );
+
+// --- 3. MCP Handshake, Discovery & Scope Filtering ---
+echo "\n3. MCP Protocol Handshake, Resources, Prompts & Scope Filtering\n";
+$server = $plugin->get_server();
+$init   = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize' ], [ 'scopes' => [ '*' ], 'user_id' => 1 ] );
+assert_same( '2025-03-26', $init['result']['protocolVersion'] ?? '', 'initialize returns MCP 2025-03-26 protocolVersion' );
+assert_same( 'wp-mcp', $init['result']['serverInfo']['name'] ?? '', 'initialize identifies serverInfo.name as wp-mcp' );
+
+// Read-only token should only see safe tools (and never opt-in disabled modules).
+wp_set_current_user( 2 );
+$ro_tools_res = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list' ], [ 'scopes' => [ 'read' ], 'user_id' => 2 ] );
+$ro_names     = array_column( $ro_tools_res['result']['tools'], 'name' );
+assert_true( in_array( 'wp_mcp_list_posts', $ro_names, true ), 'Read-only scope sees wp_mcp_list_posts' );
+assert_true( ! in_array( 'wp_mcp_create_post', $ro_names, true ), 'Read-only scope cannot see write tool wp_mcp_create_post' );
+assert_true( ! in_array( 'wp_mcp_list_users', $ro_names, true ), 'Disabled opt-in module tool wp_mcp_list_users hidden' );
+
+// Admin full scope sees custom hook tool & resources/prompts.
+wp_set_current_user( 1 );
+$full_tools = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/list' ], [ 'scopes' => [ '*' ], 'user_id' => 1 ] );
+$full_names = array_column( $full_tools['result']['tools'], 'name' );
+assert_true( in_array( 'custom_echo_tool', $full_names, true ), 'Third-party hook wp_mcp_register_tools registers custom tool' );
+
+$res_read = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 4, 'method' => 'resources/read', 'params' => [ 'uri' => 'wordpress://site/overview' ] ], [ 'scopes' => [ '*' ], 'user_id' => 1 ] );
+assert_true( false !== strpos( $res_read['result']['contents'][0]['text'] ?? '', 'Test WordPress Store' ), 'resources/read returns live site overview JSON' );
+
+$prompt_get = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 5, 'method' => 'prompts/get', 'params' => [ 'name' => 'woo_store_daily_briefing' ] ], [ 'scopes' => [ '*' ], 'user_id' => 1 ] );
+assert_true( ! empty( $prompt_get['result']['messages'] ), 'prompts/get renders prompt messages' );
+
+// --- 4. Content Creation, Snapshot Capture & 1-Click Rollback ---
+echo "\n4. Content Creation, Gutenberg Blocks, Snapshot & 1-Click Rollback\n";
+$ctx_admin = [ 'scopes' => [ '*' ], 'user_id' => 1, 'token_id' => $full_tok['id'], 'ip' => '127.0.0.1' ];
+$created   = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 6,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_create_post',
+			'arguments' => [
+				'title'  => 'Original AI Article',
+				'status' => 'publish',
+				'blocks' => [
+					[ 'blockName' => 'core/paragraph', 'attrs' => [], 'innerHTML' => '<p>Hello MCP!</p>' ],
+				],
+			],
+		],
+	],
+	$ctx_admin
+);
+$created_json = json_decode( $created['result']['content'][0]['text'], true );
+$post_id      = (int) ( $created_json['id'] ?? 0 );
+assert_true( $post_id > 0, 'wp_mcp_create_post created Gutenberg post #' . $post_id );
+assert_true( false !== strpos( get_post( $post_id )->post_content, '<!-- wp:core/paragraph -->' ), 'Gutenberg blocks serialized properly' );
+
+// Update post (captures pre-mutation snapshot).
+$server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 7,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_update_post',
+			'arguments' => [
+				'post_id' => $post_id,
+				'title'   => 'Mutated Wrong Title',
+			],
+		],
+	],
+	$ctx_admin
+);
+assert_same( 'Mutated Wrong Title', get_post( $post_id )->post_title, 'Post title updated before rollback' );
+
+$logs    = $plugin->get_audit_logger()->get_logs( 10 );
+$upd_log = null;
+foreach ( $logs as $l ) {
+	if ( 'wp_mcp_update_post' === $l['tool_name'] ) {
+		$upd_log = $l;
+		break;
+	}
+}
+assert_true( null !== $upd_log && $upd_log['has_snapshot'], 'Audit log captured pre-mutation snapshot' );
+
+$rb = $plugin->get_audit_logger()->rollback_log( $upd_log['id'] );
+assert_true( ! is_wp_error( $rb ) && ! empty( $rb['restored'] ), '1-Click Rollback executed successfully' );
+assert_same( 'Original AI Article', get_post( $post_id )->post_title, 'Rollback restored exact original post title' );
+
+// --- 5. WooCommerce Variable Products & Two-Phase Dry-Run Bulk Pricing ---
+echo "\n5. WooCommerce Variable Products & Two-Phase Dry-Run Guard\n";
+$prod_call = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 8,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_woo_create_product',
+			'arguments' => [
+				'name'          => 'AI Smart Mug',
+				'type'          => 'variable',
+				'regular_price' => '100',
+				'variations'    => [
+					[ 'sku' => 'MUG-BLK', 'regular_price' => '100', 'stock_quantity' => 15, 'attributes' => [ 'color' => 'Black' ] ],
+				],
+			],
+		],
+	],
+	$ctx_admin
+);
+$prod_json = json_decode( $prod_call['result']['content'][0]['text'], true );
+$prod_id   = (int) ( $prod_json['id'] ?? 0 );
+assert_true( $prod_id > 0 && 1 === count( $prod_json['variations'] ), 'Variable WooCommerce product & variation created' );
+
+// Dry-run bulk price update (+20%).
+$dry_call = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 9,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_woo_bulk_update_prices',
+			'arguments' => [
+				'product_ids'      => [ $prod_id ],
+				'adjustment_type'  => 'percent',
+				'adjustment_value' => 20,
+				'dry_run'          => true,
+			],
+		],
+	],
+	$ctx_admin
+);
+$dry_json = json_decode( $dry_call['result']['content'][0]['text'], true );
+assert_same( 'dry_run_preview', $dry_json['status'] ?? '', 'Bulk update returns dry_run_preview without mutating' );
+assert_same( '100', wc_get_product( $prod_id )->get_regular_price(), 'Product price unchanged during dry_run' );
+
+// Attempting execution with altered adjustment_value using original confirmation_token must fail!
+$tamper_call = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 10,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_woo_bulk_update_prices',
+			'arguments' => [
+				'product_ids'        => [ $prod_id ],
+				'adjustment_type'    => 'percent',
+				'adjustment_value'   => 99,
+				'dry_run'            => false,
+				'confirmation_token' => $dry_json['confirmation_token'],
+			],
+		],
+	],
+	$ctx_admin
+);
+assert_true( ! empty( $tamper_call['result']['isError'] ), 'Tampered arguments with confirmation token rejected' );
+
+// Valid execution with identical parameters & confirmation_token.
+$exec_call = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 11,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_woo_bulk_update_prices',
+			'arguments' => [
+				'product_ids'        => [ $prod_id ],
+				'adjustment_type'    => 'percent',
+				'adjustment_value'   => 20,
+				'dry_run'            => false,
+				'confirmation_token' => $dry_json['confirmation_token'],
+			],
+		],
+	],
+	$ctx_admin
+);
+$exec_json = json_decode( $exec_call['result']['content'][0]['text'], true );
+assert_same( 1, $exec_json['updated_count'] ?? 0, 'Confirmed bulk price update applied to 1 product' );
+assert_same( '120', wc_get_product( $prod_id )->get_regular_price(), 'Product price accurately updated from 100 to 120' );
+
+// --- 6. SSRF Guard, Secret Redaction, Option Allowlist, Self-Lockout & Kill Switch ---
+echo "\n6. Security Hardening (SSRF, Secret Redaction, Allowlist, Self-Lockout, Kill Switch, Rate Limit)\n";
+assert_true( is_wp_error( Guard::validate_remote_url( 'http://127.0.0.1/secret.png' ) ), 'SSRF guard blocks 127.0.0.1' );
+assert_true( is_wp_error( Guard::validate_remote_url( 'http://169.254.169.254/latest/meta-data' ) ), 'SSRF guard blocks AWS/cloud metadata IP' );
+assert_true( is_wp_error( Guard::validate_remote_url( 'file:///etc/passwd' ) ), 'SSRF guard blocks file:// scheme' );
+
+$redacted = Guard::redact_secrets( 'Error with Bearer abc.def.ghi and wpmcp_live_12345secret and password=mysecret' );
+assert_true( false === strpos( $redacted, 'abc.def.ghi' ) && false === strpos( $redacted, '12345secret' ) && false === strpos( $redacted, 'mysecret' ), 'Log secret redaction strips tokens and passwords' );
+
+assert_true( Guard::is_option_allowed( 'blogname' ), 'Option allowlist permits blogname' );
+assert_true( ! Guard::is_option_allowed( 'active_plugins' ), 'Option allowlist blocks active_plugins' );
+assert_true( ! Guard::is_option_allowed( 'wp_mcp_settings' ), 'Option allowlist blocks wp_mcp_* internal options' );
+
+// Enable plugins module temporarily to verify self-deactivation lock.
+$s = Plugin::get_settings();
+$s['enabled_modules']['plugins'] = true;
+update_option( 'wp_mcp_settings', $s );
+$self_lock = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 12,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_toggle_plugin',
+			'arguments' => [
+				'plugin_file' => 'wp-mcp/wp-mcp.php',
+				'action'      => 'deactivate',
+			],
+		],
+	],
+	$ctx_admin
+);
+assert_true( ! empty( $self_lock['result']['isError'] ) && false !== strpos( $self_lock['result']['content'][0]['text'], 'wp_mcp_self_lockout_blocked' ), 'Plugin cannot deactivate itself via MCP' );
+
+// Emergency Kill Switch test.
+update_option( 'wp_mcp_kill_switch', '1' );
+$ks_check = $plugin->get_rest_controller()->permission_mcp_request( $req );
+assert_true( is_wp_error( $ks_check ) && 'wp_mcp_kill_switch_active' === $ks_check->get_error_code(), 'Kill Switch halts all MCP traffic immediately' );
+update_option( 'wp_mcp_kill_switch', '0' );
+
+// Rate Limiter test.
+$s['rate_limit_per_minute'] = 2;
+update_option( 'wp_mcp_settings', $s );
+$rl_ctx = [ 'token_id' => 999, 'user_id' => 1, 'ip' => '127.0.0.1' ];
+assert_same( true, $plugin->get_rate_limiter()->check_and_increment( $rl_ctx ), 'Rate limiter request 1 allowed' );
+assert_same( true, $plugin->get_rate_limiter()->check_and_increment( $rl_ctx ), 'Rate limiter request 2 allowed' );
+$rl_3 = $plugin->get_rate_limiter()->check_and_increment( $rl_ctx );
+assert_true( is_wp_error( $rl_3 ) && 'wp_mcp_rate_limited' === $rl_3->get_error_code(), 'Rate limiter blocks request 3 above threshold' );
+
+// --- 7. Modular Famous-Plugin Add-ons (Default Seed, Execution, Toggle, Uninstall, Reinstall, ZIP) ---
+echo "\n7. Modular Famous-Plugin Add-ons Lifecycle & Execution\n";
+$addon_mgr = $plugin->get_addon_manager();
+$addons    = $addon_mgr->list_addons();
+assert_same( 7, count( $addons ), 'All 7 famous-plugin add-ons discovered and seeded by default' );
+
+$el_addon = null;
+foreach ( $addons as $a ) {
+	if ( 'elementor' === $a['slug'] ) {
+		$el_addon = $a;
+		break;
+	}
+}
+assert_true( null !== $el_addon && $el_addon['installed'] && $el_addon['active'] && $el_addon['target_plugin_active'], 'Elementor add-on installed, active, and detected on site' );
+
+// Verify Elementor, ACF, LiteSpeed, Polylang tools appear in MCP tools/list.
+$tools_after_addons = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 13, 'method' => 'tools/list' ], $ctx_admin );
+$addon_tool_names   = array_column( $tools_after_addons['result']['tools'], 'name' );
+assert_true( in_array( 'wp_mcp_elementor_update_widget_text', $addon_tool_names, true ), 'Elementor add-on registers MCP tools' );
+assert_true( in_array( 'wp_mcp_acf_update_fields', $addon_tool_names, true ), 'ACF add-on registers MCP tools' );
+assert_true( in_array( 'wp_mcp_lscache_purge', $addon_tool_names, true ), 'LiteSpeed Cache add-on registers MCP tools' );
+assert_true( in_array( 'wp_mcp_polylang_link_translations', $addon_tool_names, true ), 'Polylang add-on registers MCP tools' );
+
+// Create Elementor-enabled page and test widget update + 1-click Rollback.
+$el_page_id = wp_insert_post( [ 'post_title' => 'Landing', 'post_type' => 'page', 'post_status' => 'publish' ] );
+$orig_tree  = [
+	[
+		'id'       => 'sec1',
+		'elType'   => 'section',
+		'elements' => [
+			[
+				'id'         => 'head1',
+				'elType'     => 'widget',
+				'widgetType' => 'heading',
+				'settings'   => [ 'title' => 'Old Hero Heading' ],
+			],
+		],
+	],
+];
+update_post_meta( $el_page_id, '_elementor_data', json_encode( $orig_tree ) );
+
+$el_upd = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 14,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_elementor_update_widget_text',
+			'arguments' => [
+				'post_id'    => $el_page_id,
+				'element_id' => 'head1',
+				'settings'   => [ 'title' => 'AI Updated Heading' ],
+			],
+		],
+	],
+	$ctx_admin
+);
+$el_upd_json = json_decode( $el_upd['result']['content'][0]['text'], true );
+assert_true( ! empty( $el_upd_json['updated'] ), 'Elementor widget text updated via MCP' );
+$decoded_el = json_decode( get_post_meta( $el_page_id, '_elementor_data', true ), true );
+assert_same( 'AI Updated Heading', $decoded_el[0]['elements'][0]['settings']['title'] ?? '', 'Elementor JSON updated cleanly' );
+
+// Rollback Elementor change.
+$el_logs = $plugin->get_audit_logger()->get_logs( 5 );
+$el_rb   = $plugin->get_audit_logger()->rollback_log( $el_logs[0]['id'] );
+assert_true( ! is_wp_error( $el_rb ) && ! empty( $el_rb['restored'] ), 'Elementor change rolled back in 1 click' );
+$restored_el = json_decode( get_post_meta( $el_page_id, '_elementor_data', true ), true );
+assert_same( 'Old Hero Heading', $restored_el[0]['elements'][0]['settings']['title'] ?? '', 'Rollback restored original Elementor heading' );
+
+// Test LiteSpeed Cache purge & Polylang linking.
+$purged_hook = false;
+add_action( 'litespeed_purge_all', static function () use ( &$purged_hook ): void { $purged_hook = true; } );
+$server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 15, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_lscache_purge', 'arguments' => [ 'scope' => 'all' ] ] ], $ctx_admin );
+assert_true( $purged_hook, 'LiteSpeed Cache purge triggered litespeed_purge_all action' );
+
+$p_fa = wp_insert_post( [ 'post_title' => 'Persian Post', 'post_status' => 'publish' ] );
+$server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 16,
+		'method'  => 'tools/call',
+		'params'  => [
+			'name'      => 'wp_mcp_polylang_link_translations',
+			'arguments' => [ 'translations' => [ 'en' => $post_id, 'fa' => $p_fa ] ],
+		],
+	],
+	$ctx_admin
+);
+assert_same( 'fa', pll_get_post_language( $p_fa ), 'Polylang add-on linked translated post language' );
+
+// Test Deactivate -> Uninstall (Delete) -> Reinstall lifecycle.
+$addon_mgr->set_addon_active( 'elementor', false );
+$plugin->boot_registry();
+$after_deact = array_column( $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 17, 'method' => 'tools/list' ], $ctx_admin )['result']['tools'], 'name' );
+assert_true( ! in_array( 'wp_mcp_elementor_get_page_data', $after_deact, true ), 'Deactivating Elementor add-on hides its MCP tools' );
+
+$uninst = $addon_mgr->uninstall( 'elementor' );
+assert_true( ! empty( $uninst['uninstalled'] ) && ! is_dir( $addon_mgr->get_installed_dir() . '/elementor' ), 'Uninstalling Elementor add-on physically removes its directory' );
+
+$reinst = $addon_mgr->install_bundled( 'elementor' );
+$plugin->boot_registry();
+$after_reinst = array_column( $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 18, 'method' => 'tools/list' ], $ctx_admin )['result']['tools'], 'name' );
+assert_true( ! empty( $reinst['installed'] ) && in_array( 'wp_mcp_elementor_get_page_data', $after_reinst, true ), 'Reinstalling bundled Elementor add-on restores files and MCP tools' );
+
+// Test custom ZIP installation & Zip-Slip security rejection.
+if ( class_exists( 'ZipArchive' ) ) {
+	$good_zip = sys_get_temp_dir() . '/wp-mcp-good-addon.zip';
+	$bad_zip  = sys_get_temp_dir() . '/wp-mcp-bad-addon.zip';
+
+	$z1 = new ZipArchive();
+	$z1->open( $good_zip, ZipArchive::CREATE | ZipArchive::OVERWRITE );
+	$z1->addFromString( 'custom-hello/addon.json', json_encode( [ 'slug' => 'custom-hello', 'name' => 'Custom Hello', 'entry_file' => 'Addon.php', 'entry_class' => 'WpMcp\\Addons\\Packages\\CustomHello\\Addon' ] ) );
+	$z1->addFromString( 'custom-hello/Addon.php', "<?php\nnamespace WpMcp\\Addons\\Packages\\CustomHello;\nclass Addon implements \\WpMcp\\Addons\\AddonInterface { public function get_slug(): string { return 'custom-hello'; } public function is_target_plugin_active(): bool { return true; } public function register( \\WpMcp\\Mcp\\Registry \$r ): void {} }" );
+	$z1->close();
+
+	$zip_res = $addon_mgr->install_from_zip( $good_zip );
+	assert_true( ! is_wp_error( $zip_res ) && 'custom-hello' === ( $zip_res['slug'] ?? '' ), 'Custom add-on ZIP installed cleanly' );
+	$addon_mgr->uninstall( 'custom-hello' );
+	@unlink( $good_zip );
+
+	$z2 = new ZipArchive();
+	$z2->open( $bad_zip, ZipArchive::CREATE | ZipArchive::OVERWRITE );
+	$z2->addFromString( '../evil.php', '<?php echo 1;' );
+	$z2->close();
+	$bad_res = $addon_mgr->install_from_zip( $bad_zip );
+	assert_true( is_wp_error( $bad_res ) && 'wp_mcp_zip_unsafe' === $bad_res->get_error_code(), 'Zip-Slip path traversal rejected during add-on upload' );
+	@unlink( $bad_zip );
+}
+
+// --- 8. Admin Author Metadata & Social Links ---
+echo "\n8. Author Metadata, Links & Plugin Row Meta\n";
+$admin_page = new \WpMcp\Admin\AdminPage( $plugin->get_registry(), $tok_mgr, $plugin->get_audit_logger() );
+$row_meta   = $admin_page->add_plugin_row_meta( [], WP_MCP_BASENAME );
+$meta_blob  = implode( ' ', $row_meta );
+assert_same( 'Rick Sanchez', \WpMcp\Admin\AdminPage::AUTHOR_NAME, 'Author name set to Rick Sanchez' );
+assert_same( 'https://ricksanchez.ir', \WpMcp\Admin\AdminPage::AUTHOR_URL, 'Author URL set to ricksanchez.ir' );
+assert_true( false !== strpos( $meta_blob, 'https://ricksanchez.ir' ), 'Plugin row meta links to ricksanchez.ir' );
+assert_true( false !== strpos( $meta_blob, 'https://x.com/m4tinbeigi' ), 'Plugin row meta links to X profile' );
+assert_true( false !== strpos( $meta_blob, 'https://instagram.com/m4tinbeigi' ), 'Plugin row meta links to Instagram profile' );
+assert_true( false !== strpos( $meta_blob, 'https://linkedin.com/in/matinbeigi' ), 'Plugin row meta links to LinkedIn profile' );
+
+echo "\n========================================\n";
+echo "Results: {$passed} passed, {$failed} failed.\n";
+exit( $failed > 0 ? 1 : 0 );

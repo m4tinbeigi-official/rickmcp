@@ -1,0 +1,17 @@
+{
+  "slug": "polylang",
+  "name": "Polylang Multilingual",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Multilingual",
+  "target_plugin": "Polylang",
+  "target_plugin_file": "polylang/polylang.php",
+  "description": "List site languages, inspect post/product translations, and link translated posts across languages via Polylang APIs.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Polylang\\Addon",
+  "tools": [
+    "wp_mcp_polylang_list_languages",
+    "wp_mcp_polylang_get_translations",
+    "wp_mcp_polylang_link_translations"
+  ]
+}

@@ -7,8 +7,8 @@
   "author": "Rick Sanchez <https://ricksanchez.ir>",
   "homepage": "https://ricksanchez.ir",
   "bin": {
-    "wp-mcp": "./bin/wp-mcp-bridge.mjs",
-    "wp-mcp-bridge": "./bin/wp-mcp-bridge.mjs"
+    "wp-mcp": "bin/wp-mcp-bridge.mjs",
+    "wp-mcp-bridge": "bin/wp-mcp-bridge.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

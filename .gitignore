@@ -21,3 +21,4 @@ wp-tests-config.php
 # Agent credential safety (Spec Kit recommendation)
 .agents/secrets/
 *.token
+.hyperframes/

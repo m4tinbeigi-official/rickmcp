@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Rick MCP Launch Animation</title>
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        background: #0b0f19;
+        color: #ffffff;
+        font-family: sans-serif;
+        overflow: hidden;
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 30%, #152238 0%, #0b0f19 80%);
+      }
+      .clip {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Glow background elements */
+      .bg-ambient {
+        position: absolute;
+        width: 800px;
+        height: 800px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, rgba(34, 113, 177, 0.12) 40%, transparent 70%);
+        pointer-events: none;
+      }
+
+      /* Typography & Utility */
+      .tag {
+        display: inline-block;
+        padding: 8px 20px;
+        border-radius: 999px;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        background: rgba(16, 185, 129, 0.15);
+        color: #34d399;
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        margin-bottom: 24px;
+      }
+      .headline {
+        font-size: 80px;
+        font-weight: 900;
+        line-height: 1.1;
+        letter-spacing: -2px;
+        margin: 0 0 20px 0;
+        text-align: center;
+        background: linear-gradient(135deg, #ffffff 30%, #93c5fd 70%, #34d399 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .subtitle {
+        font-size: 32px;
+        font-weight: 500;
+        color: #94a3b8;
+        max-width: 1200px;
+        text-align: center;
+        line-height: 1.5;
+        margin: 0;
+      }
+
+      /* Scene 1: Hero elements */
+      #hero-badge {
+        width: 160px;
+        height: 160px;
+        margin-bottom: 28px;
+        border-radius: 36px;
+        box-shadow: 0 0 60px rgba(16, 185, 129, 0.35), 0 0 30px rgba(34, 113, 177, 0.4);
+      }
+      .hero-badges-row {
+        display: flex;
+        gap: 16px;
+        margin-top: 36px;
+      }
+      .mini-pill {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 22px;
+        border-radius: 12px;
+        background: #161e2e;
+        border: 1px solid #26354a;
+        font-size: 18px;
+        font-weight: 600;
+        color: #cbd5e1;
+      }
+
+      /* Scene 2: Feature Cards */
+      .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 36px;
+        width: 1440px;
+        margin-top: 48px;
+      }
+      .feature-card {
+        background: #141d2c;
+        border: 1px solid #24344d;
+        border-radius: 24px;
+        padding: 44px 36px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        position: relative;
+        overflow: hidden;
+      }
+      .feature-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #2271b1, #10b981);
+      }
+      .card-icon {
+        font-size: 48px;
+        margin-bottom: 20px;
+      }
+      .card-title {
+        font-size: 30px;
+        font-weight: 800;
+        color: #ffffff;
+        margin: 0 0 14px 0;
+      }
+      .card-desc {
+        font-size: 20px;
+        line-height: 1.6;
+        color: #94a3b8;
+        margin: 0;
+      }
+
+      /* Scene 3: Terminal / Code IDE */
+      .terminal-window {
+        width: 1300px;
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 20px;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+        overflow: hidden;
+        margin-top: 36px;
+      }
+      .terminal-header {
+        background: #1e293b;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid #334155;
+      }
+      .window-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+      }
+      .dot-red { background: #ef4444; }
+      .dot-yellow { background: #f59e0b; }
+      .dot-green { background: #10b981; }
+      .terminal-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #94a3b8;
+        margin-left: 12px;
+        font-family: monospace;
+      }
+      .terminal-body {
+        padding: 36px 44px;
+        font-family: monospace;
+        font-size: 24px;
+        line-height: 1.8;
+      }
+      .code-line {
+        margin: 8px 0;
+      }
+      .code-comment { color: #64748b; }
+      .code-keyword { color: #f43f5e; font-weight: 700; }
+      .code-func { color: #38bdf8; font-weight: 700; }
+      .code-string { color: #34d399; }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 18px;
+        border-radius: 8px;
+        font-size: 18px;
+        font-weight: 700;
+        margin-top: 10px;
+      }
+      .pill-success {
+        background: rgba(16, 185, 129, 0.2);
+        color: #34d399;
+        border: 1px solid #10b981;
+      }
+      .pill-shield {
+        background: rgba(56, 189, 248, 0.2);
+        color: #38bdf8;
+        border: 1px solid #0284c7;
+      }
+
+      /* Scene 4: Outro */
+      .badges-grid {
+        display: flex;
+        gap: 28px;
+        margin: 40px 0;
+      }
+      .big-badge {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: #162032;
+        border: 1px solid #2e415e;
+        padding: 24px 36px;
+        border-radius: 18px;
+        font-size: 26px;
+        font-weight: 800;
+        color: #ffffff;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      }
+      .cta-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 22px 56px;
+        font-size: 28px;
+        font-weight: 800;
+        color: #0b0f19;
+        background: linear-gradient(135deg, #34d399, #38bdf8);
+        border-radius: 16px;
+        box-shadow: 0 0 50px rgba(52, 211, 153, 0.4);
+        margin-top: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-width="1920"
+      data-height="1080"
+      data-duration="20"
+    >
+      <!-- Audio Elements -->
+      <audio id="bgm" src="assets/music/bgm.mp3" data-start="0" data-duration="20" data-track-index="1" data-volume="0.8"></audio>
+      <audio id="sfx-click" src="assets/sfx/click.ogg" data-start="0.6" data-duration="0.05" data-track-index="2" data-volume="0.6"></audio>
+      <audio id="sfx-sel-1" src="assets/sfx/select.ogg" data-start="4.4" data-duration="0.05" data-track-index="3" data-volume="0.5"></audio>
+      <audio id="sfx-sel-2" src="assets/sfx/select.ogg" data-start="5.2" data-duration="0.05" data-track-index="4" data-volume="0.5"></audio>
+      <audio id="sfx-sel-3" src="assets/sfx/select.ogg" data-start="6.0" data-duration="0.05" data-track-index="5" data-volume="0.5"></audio>
+      <audio id="sfx-switch" src="assets/sfx/switch.ogg" data-start="10.2" data-duration="0.1" data-track-index="6" data-volume="0.6"></audio>
+      <div class="bg-ambient"></div>
+
+      <!-- SCENE 1: The Hook (0.0s - 4.0s) -->
+      <section id="scene-1" class="clip" data-start="0" data-duration="4">
+        <div id="s1-content" style="display:flex; flex-direction:column; align-items:center;">
+          <img id="hero-badge" src="assets/images/icon.png" alt="Rick MCP Icon" />
+          <div class="tag">ENTERPRISE MCP FOR WORDPRESS</div>
+          <h1 class="headline">⚡ Rick MCP</h1>
+          <p class="subtitle">Connect Claude, Cursor &amp; Antigravity to WordPress in 60s</p>
+          <div class="hero-badges-row">
+            <div class="mini-pill">🌐 JSON-RPC 2.0 &amp; Streamable HTTP</div>
+            <div class="mini-pill">🛒 WooCommerce Ready</div>
+            <div class="mini-pill">🛡️ 4-Tier Security Guardrails</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 2: The Capabilities (4.0s - 8.5s) -->
+      <section id="scene-2" class="clip" data-start="4" data-duration="4.5">
+        <div id="s2-content" style="display:flex; flex-direction:column; align-items:center;">
+          <div class="tag">SUPERCHARGED ARCHITECTURE</div>
+          <h2 class="headline" style="font-size:68px;">Built for Modern AI Agents</h2>
+          <div class="cards-grid">
+            <div id="card-1" class="feature-card">
+              <div class="card-icon">⚡</div>
+              <h3 class="card-title">Streamable HTTP</h3>
+              <p class="card-desc">Zero latency streaming with native Server-Sent Events (SSE) and full JSON-RPC 2.0 support.</p>
+            </div>
+            <div id="card-2" class="feature-card">
+              <div class="card-icon">🛒</div>
+              <h3 class="card-title">WooCommerce Power</h3>
+              <p class="card-desc">Complete administrative control over products, orders, customers, and Gutenberg block editing.</p>
+            </div>
+            <div id="card-3" class="feature-card">
+              <div class="card-icon">🧩</div>
+              <h3 class="card-title">31 Add-ons Ready</h3>
+              <p class="card-desc">Yoast, ACF, Elementor, Gravity Forms &amp; WP-CLI ready.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 3: Real Agent Execution & Security (8.5s - 14.0s) -->
+      <section id="scene-3" class="clip" data-start="8.5" data-duration="5.5">
+        <div id="s3-content" style="display:flex; flex-direction:column; align-items:center;">
+          <div class="tag">PRODUCTION-GRADE SECURITY</div>
+          <h2 class="headline" style="font-size:64px;">Live Autonomous Execution</h2>
+          <div class="terminal-window">
+            <div class="terminal-header">
+              <div class="window-dot dot-red"></div>
+              <div class="window-dot dot-yellow"></div>
+              <div class="window-dot dot-green"></div>
+              <span class="terminal-title">claude-agent @ mcp-session: ~</span>
+            </div>
+            <div class="terminal-body">
+              <div class="code-line">
+                <span class="code-keyword">await</span> agent.<span class="code-func">call</span>(<span class="code-string">"wp_create_post"</span>, {
+                  title: <span class="code-string">"Black Friday Super Sale 2026"</span>,
+                  status: <span class="code-string">"publish"</span>
+                });
+              </div>
+              <div id="term-step-1" class="code-line" style="margin-top:16px;">
+                <span class="status-pill pill-shield">🛡️ Tier 1-4 Guardrail Checks: PASSED</span>
+              </div>
+              <div id="term-step-2" class="code-line">
+                <span class="status-pill pill-success">🧪 Two-Phase Dry-Run: PREVIEW VERIFIED ✓</span>
+              </div>
+              <div id="term-step-3" class="code-line" style="color:#f8fafc; font-weight:600; margin-top:14px;">
+                ✓ Post #4129 Created successfully &bull; <span style="color:#38bdf8;">📸 Time-Machine Snapshot #982 Saved</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 4: Punchline & Outro (14.0s - 20.0s) -->
+      <section id="scene-4" class="clip" data-start="14" data-duration="6">
+        <div id="s4-content" style="display:flex; flex-direction:column; align-items:center;">
+          <div class="tag">SAFE &bull; INSTANT &bull; UNSTOPPABLE</div>
+          <h2 class="headline" style="font-size:76px;">The Future of WordPress is Agentic</h2>
+          <div class="badges-grid">
+            <div id="b1" class="big-badge">⏪ 1-Click Time-Machine Rollback</div>
+            <div id="b2" class="big-badge">🔒 100% Zero Telemetry</div>
+            <div id="b3" class="big-badge">🧪 108 Tests Passed ✓</div>
+          </div>
+          <div id="cta" class="cta-button">
+            ⚡ Install Rick MCP for WordPress &amp; WooCommerce
+          </div>
+          <p class="subtitle" style="font-size:22px; margin-top:20px; color:#cbd5e1;">
+            GPLv2+ Open Source &bull; Tested on WordPress 6.2 &ndash; 6.7 &bull; PHP 8.0+
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Ambient background slow breathe
+      tl.to(".bg-ambient", { scale: 1.25, duration: 10, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+
+      // --- SCENE 1 (0.0s - 4.0s) ---
+      tl.fromTo("#hero-badge", { scale: 0.85, opacity: 1 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.7)" }, 0);
+      tl.fromTo("#s1-content .tag", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.1);
+      tl.fromTo("#s1-content .headline", { opacity: 0.9, y: 15 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 0);
+      tl.fromTo("#s1-content .subtitle", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 0.5);
+      tl.fromTo(".hero-badges-row .mini-pill", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.15, ease: "power2.out" }, 1.0);
+      // Exit Scene 1
+      tl.to("#s1-content", { opacity: 0, scale: 0.95, duration: 0.4, ease: "power2.in" }, 3.6);
+
+      // --- SCENE 2 (4.0s - 8.5s) ---
+      tl.fromTo("#s2-content .tag", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 4.1);
+      tl.fromTo("#s2-content .headline", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 4.2);
+      tl.fromTo("#card-1", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.6, ease: "back.out(1.4)" }, 4.4);
+      tl.fromTo("#card-2", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.6, ease: "back.out(1.4)" }, 5.2);
+      tl.fromTo("#card-3", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.6, ease: "back.out(1.4)" }, 6.0);
+      // Exit Scene 2
+      tl.to("#s2-content", { opacity: 0, scale: 0.95, duration: 0.4, ease: "power2.in" }, 8.1);
+
+      // --- SCENE 3 (8.5s - 14.0s) ---
+      tl.fromTo("#s3-content .tag", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 8.6);
+      tl.fromTo("#s3-content .headline", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 8.7);
+      tl.fromTo(".terminal-window", { opacity: 0, y: 40, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, 8.9);
+      tl.fromTo("#term-step-1", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5, ease: "power2.out" }, 10.0);
+      tl.fromTo("#term-step-2", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5, ease: "power2.out" }, 10.8);
+      tl.fromTo("#term-step-3", { opacity: 0, y: 15 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 11.6);
+      // Exit Scene 3
+      tl.to("#s3-content", { opacity: 0, scale: 0.95, duration: 0.4, ease: "power2.in" }, 13.6);
+
+      // --- SCENE 4 (14.0s - 20.0s) ---
+      tl.fromTo("#s4-content .tag", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 14.1);
+      tl.fromTo("#s4-content .headline", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 14.3);
+      tl.fromTo("#b1", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.4)" }, 15.0);
+      tl.fromTo("#b2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.4)" }, 15.4);
+      tl.fromTo("#b3", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.4)" }, 15.8);
+      tl.fromTo("#cta", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.7, ease: "back.out(1.7)" }, 16.5);
+      tl.fromTo("#s4-content .subtitle", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 17.2);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

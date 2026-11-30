@@ -1195,6 +1195,17 @@ $pum_addon->register( $test_registry );
 $pum_tog = $pum_addon->tool_toggle_popup( [ 'popup_id' => $pum_id, 'enabled' => true ] );
 assert_true( ! empty( $pum_tog['updated'] ) && 'publish' === $pum_tog['status'], 'Popup Maker add-on toggles popup status cleanly' );
 
+// Verify Wordfence expanded add-on (6 tools + IP validation)
+require_once WP_MCP_PATH . 'addons/wordfence/Addon.php';
+$wf_addon = new \WpMcp\Addons\Packages\Wordfence\Addon();
+$wf_addon->register( $test_registry );
+$wf_status = $wf_addon->tool_get_status();
+assert_true( array_key_exists( 'firewall_status', $wf_status ), 'Wordfence add-on returns firewall status' );
+$wf_bad_ip = $wf_addon->tool_block_ip( [ 'ip' => 'not-an-ip' ] );
+assert_true( is_wp_error( $wf_bad_ip ) && 'wp_mcp_wordfence_invalid_ip' === $wf_bad_ip->get_error_code(), 'Wordfence block_ip rejects invalid IP address' );
+$wf_scan = $wf_addon->tool_trigger_scan();
+assert_true( ! empty( $wf_scan['scan_started'] ), 'Wordfence trigger_scan executes cleanly' );
+
 echo "\n========================================\n";
 echo "Results: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

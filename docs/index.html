@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rick MCP: Enterprise Model Context Protocol Server for WordPress &amp; WooCommerce</title>
+  <meta name="description" content="Connect Claude Desktop, Cursor, Antigravity, Windsurf, or any AI agent directly to WordPress and WooCommerce via JSON-RPC 2.0 with 4-tier security guardrails.">
+  <link rel="icon" type="image/png" href="assets/icon-128x128.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Site Header -->
+  <header class="site-header">
+    <div class="container nav-wrapper">
+      <a href="#top" class="brand-link" aria-label="Rick MCP Home">
+        <img src="assets/icon-128x128.png" alt="Rick MCP Logo" class="brand-icon" width="32" height="32">
+        <span>Rick MCP</span>
+        <span class="brand-tag">v1.2.0</span>
+      </a>
+
+      <!-- Mobile Menu Toggle -->
+      <button type="button" class="btn btn-icon mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="site-nav">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <!-- Main Navigation -->
+      <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="#quickstart" class="nav-link" data-i18n="navQuickstart">Quickstart</a></li>
+          <li><a href="#features" class="nav-link" data-i18n="navFeatures">Features</a></li>
+          <li><a href="#clients" class="nav-link" data-i18n="navClients">AI Clients</a></li>
+          <li><a href="#tools" class="nav-link" data-i18n="navTools">Tool Catalog</a></li>
+          <li><a href="#security" class="nav-link" data-i18n="navSecurity">Security</a></li>
+          <li><a href="#addons" class="nav-link" data-i18n="navAddons">Add-ons</a></li>
+          <li><a href="#faq" class="nav-link" data-i18n="navFaq">FAQ</a></li>
+        </ul>
+
+        <div class="nav-controls">
+          <!-- Language Switcher Button -->
+          <button type="button" class="btn btn-secondary" id="lang-toggle-btn" aria-label="Switch language">
+            فارسی
+          </button>
+
+          <!-- Theme Toggle Button -->
+          <button type="button" class="btn btn-icon" id="theme-toggle-btn" aria-label="Toggle color theme">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+            </svg>
+          </button>
+
+          <!-- GitHub Link -->
+          <a href="https://github.com/m4tinbeigi/wp-mcp" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
+            </svg>
+            <span data-i18n="githubRepo">GitHub Repo</span>
+          </a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="top">
+
+    <!-- Hero Section -->
+    <section class="hero-section" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-header">
+          <h1 id="hero-heading" class="hero-title" data-i18n="heroTitle">
+            Model Context Protocol for WordPress and WooCommerce
+          </h1>
+          <p class="hero-desc" data-i18n="heroSubtitle">
+            Connect Claude Desktop, Cursor, Antigravity, Windsurf, or any MCP client directly to your WordPress site in 60 seconds with 4-tier security guardrails and 1-click snapshot rollback.
+          </p>
+          <div class="hero-actions">
+            <a href="#quickstart" class="btn btn-primary" data-i18n="btnQuickstart">Get Started in 60s</a>
+            <a href="#tools" class="btn btn-secondary" data-i18n="btnViewDocs">Explore Tools</a>
+          </div>
+
+          <!-- Real Metrics (No Fake Stats - R-17, C-5) -->
+          <div class="hero-metrics">
+            <div class="metric-item">
+              <span class="metric-value" data-i18n="metricTestsVal">144 Passed</span>
+              <span class="metric-label" data-i18n="metricTests">Automated Tests</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-value" data-i18n="metricAddonsVal">31 Ready</span>
+              <span class="metric-label" data-i18n="metricAddons">Ecosystem Add-ons</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-value" data-i18n="metricPHPVal">8.0 to 8.3+</span>
+              <span class="metric-label" data-i18n="metricPHP">PHP Compatibility</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-value" data-i18n="metricZeroVal">0% (Zero)</span>
+              <span class="metric-label" data-i18n="metricZero">Telemetry &amp; Bloat</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-banner-box">
+          <img src="assets/banner-1544x500.png" alt="Rick MCP Architecture and Interface Banner" width="1544" height="500" style="width: 100%; height: auto; border-radius: var(--radius-lg); border: 1px solid var(--border-default); display: block;" fetchpriority="high">
+        </div>
+      </div>
+    </section>
+
+    <!-- Quickstart & AI Client Connection Hub -->
+    <section id="quickstart" class="section-block" aria-labelledby="quickstart-heading">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="quickstart-heading" class="section-title" data-i18n="hubTitle">Connect Your AI Workspace</h2>
+          <p class="section-subtitle" data-i18n="hubSubtitle">
+            Select your client below, enter your WordPress URL and API token, then copy the ready-to-use configuration.
+          </p>
+        </div>
+
+        <div class="client-hub-card" id="clients">
+          <!-- Client Selector Tabs -->
+          <div class="client-tabs-bar" role="tablist" aria-label="AI Client Configuration Options">
+            <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab="cursor" id="tab-cursor" aria-controls="panel-config">
+              Cursor IDE
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="claude" id="tab-claude" aria-controls="panel-config">
+              Claude Desktop
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="antigravity" id="tab-antigravity" aria-controls="panel-config">
+              Antigravity
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="windsurf" id="tab-windsurf" aria-controls="panel-config">
+              Windsurf
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="vscode" id="tab-vscode" aria-controls="panel-config">
+              VS Code (Cline)
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="wpcli" id="tab-wpcli" aria-controls="panel-config">
+              WP-CLI
+            </button>
+          </div>
+
+          <div class="client-content-body" id="panel-config" role="tabpanel">
+            <div class="config-inputs-row">
+              <div class="input-group">
+                <label for="site-url-input" class="input-label" data-i18n="siteUrlLabel">WordPress Site URL:</label>
+                <input type="url" id="site-url-input" class="text-input" value="https://example.com" placeholder="https://example.com" spellcheck="false">
+              </div>
+              <div class="input-group">
+                <label for="api-token-input" class="input-label" data-i18n="apiTokenLabel">MCP Scoped Token:</label>
+                <input type="text" id="api-token-input" class="text-input" value="wpmcp_live_YOUR_TOKEN_HERE" placeholder="wpmcp_live_..." spellcheck="false">
+              </div>
+            </div>
+
+            <!-- Code Snippet Box -->
+            <div class="code-snippet-box">
+              <div class="code-snippet-header">
+                <span class="code-lang-label">JSON / Shell</span>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <span id="copy-toast" style="color: var(--success); font-size: 0.8rem; font-weight: 600;" hidden data-i18n="copiedNotice">Copied to clipboard!</span>
+                  <button type="button" class="copy-btn" id="copy-config-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span data-i18n="copyConfigBtn">Copy Configuration</span>
+                  </button>
+                </div>
+              </div>
+              <pre class="code-pre"><code id="config-output"></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Key Architectural Features -->
+    <section id="features" class="section-block" aria-labelledby="features-heading">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="features-heading" class="section-title">Engineered for Production Stability</h2>
+          <p class="section-subtitle">
+            Reliable AI execution with zero guesswork, formal protocol adherence, and snapshot reversibility.
+          </p>
+        </div>
+
+        <div class="cards-grid">
+          <!-- Card 1 -->
+          <article class="feature-card">
+            <span class="card-badge badge-blue">Protocol Standard</span>
+            <h3 class="card-title">Full MCP Trio Implementation</h3>
+            <p class="card-desc">
+              Implements official JSON-RPC 2.0 Tools with execution hints, dynamic Resource Templates (<code>wordpress://posts/{id}</code>, <code>woocommerce://orders/{id}</code>), and built-in Prompt workflows.
+            </p>
+            <ul class="card-meta-list">
+              <li>• readOnlyHint, destructiveHint, idempotentHint</li>
+              <li>• Streamable HTTP and SSE transports</li>
+            </ul>
+          </article>
+
+          <!-- Card 2 -->
+          <article class="feature-card">
+            <span class="card-badge badge-green">Content &amp; Shop</span>
+            <h3 class="card-title">Gutenberg &amp; WooCommerce Engine</h3>
+            <p class="card-desc">
+              Parse and serialize Gutenberg block trees (<code>core/paragraph</code>, <code>core/heading</code>) or raw HTML. Manage WooCommerce products, variable stock, reviews moderation, and order status transitions.
+            </p>
+            <ul class="card-meta-list">
+              <li>• Block-level parsing and validation</li>
+              <li>• Variable products, SKUs, and reviews</li>
+            </ul>
+          </article>
+
+          <!-- Card 3 -->
+          <article class="feature-card">
+            <span class="card-badge badge-amber">Reversibility</span>
+            <h3 class="card-title">1-Click Snapshot Rollback</h3>
+            <p class="card-desc">
+              Every content edit, deletion, or theme modification automatically preserves an exact serialized pre-mutation snapshot in your private database. Roll back any unintended AI modification instantly.
+            </p>
+            <ul class="card-meta-list">
+              <li>• Automatic pre-mutation capture</li>
+              <li>• 1-click admin and WP-CLI restore</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Tool Explorer -->
+    <section id="tools" class="section-block" aria-labelledby="tools-heading">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="tools-heading" class="section-title" data-i18n="toolsTitle">Modular Capabilities &amp; Tool Catalog</h2>
+          <p class="section-subtitle" data-i18n="toolsSubtitle">
+            Inspect available MCP tools with their strict execution tiers and parameters.
+          </p>
+        </div>
+
+        <!-- Controls Bar -->
+        <div class="tool-explorer-controls">
+          <div class="category-pills" role="group" aria-label="Tool Categories">
+            <button type="button" class="filter-pill" aria-pressed="true" data-category="all">All Modules</button>
+            <button type="button" class="filter-pill" aria-pressed="false" data-category="content">Content</button>
+            <button type="button" class="filter-pill" aria-pressed="false" data-category="woo">WooCommerce</button>
+            <button type="button" class="filter-pill" aria-pressed="false" data-category="media">Media</button>
+            <button type="button" class="filter-pill" aria-pressed="false" data-category="system">System</button>
+            <button type="button" class="filter-pill" aria-pressed="false" data-category="addons">Add-ons</button>
+          </div>
+
+          <label for="tool-search" class="visually-hidden" style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0;">Search tools</label>
+          <input type="text" id="tool-search" class="tool-search-input" placeholder="Search tools by name..." aria-label="Search tools by name or description">
+        </div>
+
+        <!-- Tools Table -->
+        <div class="tools-table-container">
+          <table class="tools-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="colToolName">Tool Identifier</th>
+                <th scope="col" data-i18n="colCategory">Category</th>
+                <th scope="col" data-i18n="colTier">Security Tier</th>
+                <th scope="col" data-i18n="colDescription">Capability Description</th>
+              </tr>
+            </thead>
+            <tbody id="tools-tbody">
+              <!-- Rendered dynamically by script.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Tier Security Matrix -->
+    <section id="security" class="section-block" aria-labelledby="security-heading">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="security-heading" class="section-title" data-i18n="secTitle">Enterprise 4-Tier Security Matrix</h2>
+          <p class="section-subtitle" data-i18n="secSubtitle">
+            Every tool call passes through strict cryptographic authentication and verification gates.
+          </p>
+        </div>
+
+        <div class="security-matrix">
+          <div class="security-step">
+            <div class="security-step-num">Tier 1: Read-Only</div>
+            <h3 class="security-step-title" data-i18n="tier1Title">Tier 1: Read-Only</h3>
+            <p class="security-step-body" data-i18n="tier1Desc">
+              Safe inspections (listings, site health, options). Executes immediately without confirmation.
+            </p>
+          </div>
+
+          <div class="security-step">
+            <div class="security-step-num">Tier 2: Safe Write</div>
+            <h3 class="security-step-title" data-i18n="tier2Title">Tier 2: Safe Mutations</h3>
+            <p class="security-step-body" data-i18n="tier2Desc">
+              Creating drafts or updating non-destructive properties with automated pre-mutation snapshots.
+            </p>
+          </div>
+
+          <div class="security-step">
+            <div class="security-step-num">Tier 3: Sensitive</div>
+            <h3 class="security-step-title" data-i18n="tier3Title">Tier 3: Sensitive Operations</h3>
+            <p class="security-step-body" data-i18n="tier3Desc">
+              Modifying live published content, order states, or user credentials. Triggers email or webhook alerts.
+            </p>
+          </div>
+
+          <div class="security-step">
+            <div class="security-step-num">Tier 4: Destructive</div>
+            <h3 class="security-step-title" data-i18n="tier4Title">Tier 4: Destructive with Dry-Run</h3>
+            <p class="security-step-body" data-i18n="tier4Desc">
+              Bulk price shifts or permanent deletions. Requires a signed two-phase dry-run confirmation token.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 31 Ecosystem Add-ons -->
+    <section id="addons" class="section-block" aria-labelledby="addons-heading">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="addons-heading" class="section-title" data-i18n="addonsTitle">31 Pre-Built Plugin and Theme Add-ons</h2>
+          <p class="section-subtitle" data-i18n="addonsSubtitle">
+            Extend AI control to major WordPress page builders, forms, cache engines, and e-commerce plugins.
+          </p>
+        </div>
+
+        <div class="addons-cloud" id="addons-container">
+          <!-- Rendered dynamically by script.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Frequently Asked Questions -->
+    <section id="faq" class="section-block" aria-labelledby="faq-heading">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="faq-heading" class="section-title" data-i18n="faqTitle">Frequently Asked Questions</h2>
+          <p class="section-subtitle" data-i18n="faqSubtitle">
+            Direct answers to real administrator and developer considerations.
+          </p>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-1">
+              <span data-i18n="faq1Q">Can an AI agent publish content or delete products without administrator approval?</span>
+              <span class="faq-toggle-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-answer" id="faq-ans-1" hidden data-i18n="faq1A">
+              No. With the v1.2.0 Draft-Only policy enabled, all agent-created posts and products are constrained to draft status. Destructive operations (Tier 4) mandate a two-phase dry-run preview and a signed confirmation token with an expiring TTL.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-2">
+              <span data-i18n="faq2Q">Does Rick MCP require Node.js or external Composer packages on my server?</span>
+              <span class="faq-toggle-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-answer" id="faq-ans-2" hidden data-i18n="faq2A">
+              Zero external dependencies. Rick MCP is written in pure PSR-4 PHP 8.0+ and uses the native WordPress REST API engine. The optional Stdio bridge for desktop clients runs locally on your computer via npx, requiring nothing installed on your host.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-3">
+              <span data-i18n="faq3Q">How does the 1-Click Rollback system protect my site?</span>
+              <span class="faq-toggle-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-answer" id="faq-ans-3" hidden data-i18n="faq3A">
+              Before executing any update or deletion, Rick MCP automatically captures an exact serialized snapshot of the target object. Administrators can inspect the audit log and revert the mutation with a single click or CLI command.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-4">
+              <span data-i18n="faq4Q">Is my WordPress data sent to any third-party analytics or external telemetry servers?</span>
+              <span class="faq-toggle-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-answer" id="faq-ans-4" hidden data-i18n="faq4A">
+              Never. Rick MCP contains 100% zero telemetry and zero external phone-home network calls. All JSON-RPC communications occur directly between your authenticated AI client and your private WordPress database.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <div class="footer-meta">
+        <span data-i18n="footerCopy">Rick MCP: Open source software licensed under GPLv2+. Built for modern AI engineering.</span>
+      </div>
+      <ul class="footer-links">
+        <li><a href="https://github.com/m4tinbeigi/wp-mcp" class="footer-link" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        <li><a href="https://modelcontextprotocol.io/" class="footer-link" target="_blank" rel="noopener noreferrer">MCP Spec</a></li>
+        <li><a href="https://wordpress.org/" class="footer-link" target="_blank" rel="noopener noreferrer">WordPress.org</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

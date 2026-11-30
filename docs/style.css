@@ -869,3 +869,38 @@ button:disabled, [aria-disabled="true"] {
     font-size: 2rem;
   }
 }
+
+/* Video & Media Showcase */
+.hero-media-wrapper {
+  margin-top: 2.5rem;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-canvas);
+}
+
+.hero-video-player {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  display: block;
+  background-color: #000000;
+}
+
+.video-caption-bar {
+  padding: 0.75rem 1.25rem;
+  background-color: var(--bg-surface-raised);
+  border-top: 1px solid var(--border-default);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.empty-search-state {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}

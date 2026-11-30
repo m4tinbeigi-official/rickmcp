@@ -102,7 +102,7 @@
 				mcpServers: {
 					[slugify(cfg.siteName || 'wordpress')]: {
 						command: 'npx',
-						args: ['-y', '@wp-mcp/bridge', '--url', cfg.mcpUrl, '--token', tok],
+						args: ['-y', '@m4tinbeigi/wp-mcp-bridge', '--url', cfg.mcpUrl, '--token', tok],
 					},
 				},
 			},

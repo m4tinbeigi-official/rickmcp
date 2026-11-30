@@ -16,7 +16,7 @@ Connect Claude, Cursor, ChatGPT, Antigravity, and any MCP-compatible AI agent to
 
 = Key Features =
 
-* **Standard MCP Transport:** Implements JSON-RPC 2.0 over Streamable HTTP (`/wp-json/wp-mcp/v1/mcp`) and Legacy HTTP+SSE (`/sse`, `/messages`), plus an optional zero-config local stdio bridge (`npx @wp-mcp/bridge`).
+* **Standard MCP Transport:** Implements JSON-RPC 2.0 over Streamable HTTP (`/wp-json/wp-mcp/v1/mcp`) and Legacy HTTP+SSE (`/sse`, `/messages`), plus an optional zero-config local stdio bridge (`npx @m4tinbeigi/wp-mcp-bridge`).
 * **Full WordPress & Gutenberg Control:** Create, edit, search, schedule, and manage posts, pages, Custom Post Types, Gutenberg block content, revisions, categories, tags, and comments.
 * **Complete WooCommerce Automation:** Manage simple & variable products, stock levels, bulk price adjustments (with safe Dry-Run preview), orders, tracking notes, refunds, coupons, and store sales analytics.
 * **Media Library & SEO Integration:** Sideload remote images safely (SSRF-protected), optimize missing Alt Text, and read/write Yoast SEO, Rank Math, AIOSEO, and ACF metadata.

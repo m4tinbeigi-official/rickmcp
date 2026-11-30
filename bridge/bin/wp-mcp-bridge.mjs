@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency MCP Stdio <-> WordPress Streamable HTTP Bridge.
- * Usage: npx @wp-mcp/bridge --url https://example.com/wp-json/wp-mcp/v1/mcp --token wpmcp_live_...
+ * Usage: npx @m4tinbeigi/wp-mcp-bridge --url https://example.com/wp-json/wp-mcp/v1/mcp --token wpmcp_live_...
  */
 
 import readline from 'node:readline';

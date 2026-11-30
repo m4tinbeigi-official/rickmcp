@@ -40,7 +40,7 @@ Traditional AI integrations rely on brittle custom scripts, generic REST API wra
           ┌─────────────────────────┴─────────────────────────┐
           ▼                                                   ▼
  Streamable HTTP / SSE                              Local Stdio Bridge
- /wp-json/wp-mcp/v1/mcp                             npx @wp-mcp/bridge
+ /wp-json/wp-mcp/v1/mcp                             npx @m4tinbeigi/wp-mcp-bridge
           │                                                   │
           └─────────────────────────┬─────────────────────────┘
                                     ▼
@@ -94,7 +94,7 @@ Traditional AI integrations rely on brittle custom scripts, generic REST API wra
       "command": "npx",
       "args": [
         "-y",
-        "@wp-mcp/bridge",
+        "@m4tinbeigi/wp-mcp-bridge",
         "--url",
         "https://example.com/wp-json/wp-mcp/v1/mcp",
         "--token",

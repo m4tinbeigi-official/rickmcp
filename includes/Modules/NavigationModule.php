@@ -114,6 +114,22 @@ class NavigationModule implements ModuleInterface {
 				'description' => 'Update active block theme custom global styles (colors, typography, spacing) stored in wp_global_styles with rollback snapshot.',
 				'capability'  => 'edit_theme_options',
 				'risk_tier'   => 'standard',
+				'snapshot'    => static function (): ?array {
+					$theme     = wp_get_theme();
+					$post_name = 'wp-global-styles-' . $theme->get_stylesheet();
+					$existing  = get_posts(
+						[
+							'name'        => $post_name,
+							'post_type'   => 'wp_global_styles',
+							'post_status' => 'publish',
+							'numberposts' => 1,
+						]
+					);
+					if ( ! empty( $existing ) && $existing[0] instanceof \WP_Post ) {
+						return [ 'type' => 'post', 'id' => (int) $existing[0]->ID ];
+					}
+					return null;
+				},
 				'inputSchema' => [
 					'type'       => 'object',
 					'required'   => [ 'styles' ],

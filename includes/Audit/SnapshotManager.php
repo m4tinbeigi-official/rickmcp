@@ -113,9 +113,29 @@ class SnapshotManager {
 
 				$restored_id = is_int( $res ) ? $res : $post_id;
 				$meta        = is_array( $snapshot['meta'] ?? null ) ? $snapshot['meta'] : [];
+
+				if ( function_exists( 'get_post_meta' ) && function_exists( 'delete_post_meta' ) ) {
+					$current_meta = get_post_meta( $restored_id );
+					if ( is_array( $current_meta ) ) {
+						foreach ( array_keys( $current_meta ) as $existing_key ) {
+							if ( ! array_key_exists( $existing_key, $meta ) ) {
+								delete_post_meta( $restored_id, (string) $existing_key );
+							}
+						}
+					}
+				}
+
 				foreach ( $meta as $meta_key => $values ) {
-					if ( is_array( $values ) && array_key_exists( 0, $values ) ) {
-						update_post_meta( $restored_id, (string) $meta_key, maybe_unserialize( $values[0] ) );
+					$key_str = (string) $meta_key;
+					if ( is_array( $values ) ) {
+						if ( function_exists( 'delete_post_meta' ) && function_exists( 'add_post_meta' ) ) {
+							delete_post_meta( $restored_id, $key_str );
+							foreach ( $values as $val ) {
+								add_post_meta( $restored_id, $key_str, maybe_unserialize( $val ) );
+							}
+						} elseif ( array_key_exists( 0, $values ) ) {
+							update_post_meta( $restored_id, $key_str, maybe_unserialize( $values[0] ) );
+						}
 					}
 				}
 

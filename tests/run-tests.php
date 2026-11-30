@@ -1008,6 +1008,27 @@ assert_true( isset( $exp_json['claude_desktop'] ) && isset( $exp_json['cursor'] 
 $all_addons = $addon_mgr->list_addons();
 assert_true( count( $all_addons ) >= 30, 'All 30+ bundled add-ons discovered in catalog' );
 
+// --- 13. Security Hardening, CIDR, Scope Isolation & Version Consistency ---
+echo "\n13. Security Hardening, CIDR, Scope Isolation & Version Consistency\n";
+assert_true( \WpMcp\Security\TokenManager::ip_matches_allowlist( '192.168.1.42', [ '192.168.1.0/24' ] ), 'CIDR IPv4 allowlist matches subnet IP' );
+assert_true( ! \WpMcp\Security\TokenManager::ip_matches_allowlist( '192.168.2.42', [ '192.168.1.0/24' ] ), 'CIDR IPv4 allowlist rejects out-of-subnet IP' );
+assert_true( \WpMcp\Security\TokenManager::ip_matches_allowlist( '2001:db8::1', [ '2001:db8::/32' ] ), 'CIDR IPv6 allowlist matches subnet IP' );
+
+$tm_check = $plugin->get_token_manager();
+assert_true( ! $tm_check->scopes_allow_tool( [ 'read' ], [ 'name' => 'wp_mcp_list_users', 'module' => 'users', 'risk_tier' => 'safe' ] ), 'Generic read scope excludes sensitive users module' );
+assert_true( ! $tm_check->scopes_allow_tool( [ 'read' ], [ 'name' => 'wp_mcp_db_inspect', 'module' => 'system', 'risk_tier' => 'safe' ] ), 'Generic read scope excludes sensitive system module' );
+assert_true( $tm_check->scopes_allow_tool( [ 'users:read' ], [ 'name' => 'wp_mcp_list_users', 'module' => 'users', 'risk_tier' => 'safe' ] ), 'Module-specific users:read scope permits safe users tool' );
+assert_true( $tm_check->scopes_allow_tool( [ 'read:all' ], [ 'name' => 'wp_mcp_db_inspect', 'module' => 'system', 'risk_tier' => 'safe' ] ), 'Explicit read:all scope permits safe system tool' );
+
+$theme_json_tool = $plugin->get_registry()->get_tool( 'wp_mcp_update_theme_json' );
+assert_true( is_callable( $theme_json_tool['snapshot'] ?? null ), 'wp_mcp_update_theme_json registers snapshot callback' );
+
+$oauth_meta = $oauth->get_metadata();
+assert_true( false !== strpos( (string) ( $oauth_meta['authorization_endpoint'] ?? '' ), 'wp_mcp_oauth=authorize' ), 'OAuth metadata points to browser-compatible authorization endpoint' );
+
+$readme_txt = (string) file_get_contents( dirname( __DIR__ ) . '/readme.txt' );
+assert_true( false !== strpos( $readme_txt, 'Stable tag: ' . WP_MCP_VERSION ), 'readme.txt Stable tag matches WP_MCP_VERSION' );
+
 echo "\n========================================\n";
 echo "Results: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

@@ -80,7 +80,7 @@ class Addon implements AddonInterface {
 		$ips   = [];
 
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, IP, blockedTime, reason FROM {$table} ORDER BY id DESC LIMIT %d", $limit ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, IP, blockedTime, reason FROM %i ORDER BY id DESC LIMIT %d', $table, $limit ), ARRAY_A );
 			$ips  = is_array( $rows ) ? $rows : [];
 		}
 

@@ -95,7 +95,7 @@ class AuditLogger {
 		global $wpdb;
 
 		$table  = $wpdb->prefix . 'wp_mcp_audit_logs';
-		$limit  = max( 1, min( 200, $limit ) );
+		$limit  = max( 1, min( 2000, $limit ) );
 		$offset = max( 0, $offset );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -220,7 +220,7 @@ class AuditLogger {
 	 * @return array<string, mixed>
 	 */
 	public function get_usage_stats(): array {
-		$logs        = $this->get_logs( 200, 0 );
+		$logs        = $this->get_logs( 2000, 0 );
 		$total       = count( $logs );
 		$success     = 0;
 		$denied      = 0;

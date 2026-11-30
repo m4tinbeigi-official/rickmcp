@@ -57,7 +57,7 @@ class TokenManager {
 		$clean_ips = [];
 		foreach ( $allowed_ips as $ip ) {
 			$ip = trim( sanitize_text_field( (string) $ip ) );
-			if ( '' !== $ip && filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+			if ( '' !== $ip && self::is_valid_ip_or_cidr( $ip ) ) {
 				$clean_ips[] = $ip;
 			}
 		}
@@ -151,7 +151,7 @@ class TokenManager {
 
 		$allowed_ips = json_decode( (string) $row['allowed_ips'], true );
 		if ( is_array( $allowed_ips ) && ! empty( $allowed_ips ) ) {
-			if ( '' === $client_ip || ! in_array( $client_ip, $allowed_ips, true ) ) {
+			if ( '' === $client_ip || ! self::ip_matches_allowlist( $client_ip, $allowed_ips ) ) {
 				return new \WP_Error( 'wp_mcp_ip_blocked', __( 'Client IP is not on the token allowlist.', 'rickmcp' ), [ 'status' => 403 ] );
 			}
 		}
@@ -161,15 +161,18 @@ class TokenManager {
 			$scopes = [];
 		}
 
-		// Touch last_used_at.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->update(
-			$table,
-			[ 'last_used_at' => gmdate( 'Y-m-d H:i:s' ) ],
-			[ 'id' => (int) $row['id'] ],
-			[ '%s' ],
-			[ '%d' ]
-		);
+		// Touch last_used_at at most once every 5 minutes to avoid write lock contention on read-heavy bursts.
+		$last_used_ts = ! empty( $row['last_used_at'] ) ? strtotime( (string) $row['last_used_at'] ) : 0;
+		if ( ! $last_used_ts || ( time() - $last_used_ts ) >= 300 ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->update(
+				$table,
+				[ 'last_used_at' => gmdate( 'Y-m-d H:i:s' ) ],
+				[ 'id' => (int) $row['id'] ],
+				[ '%s' ],
+				[ '%d' ]
+			);
+		}
 
 		return [
 			'id'           => (int) $row['id'],
@@ -181,6 +184,11 @@ class TokenManager {
 			'expires_at'   => $row['expires_at'],
 		];
 	}
+
+	/**
+	 * High-privilege modules excluded from generic `read` scope unless explicitly granted.
+	 */
+	private const SENSITIVE_READ_MODULES = [ 'users', 'system', 'plugins', 'multisite' ];
 
 	/**
 	 * Check whether an auth context allows executing a given tool definition.
@@ -196,8 +204,13 @@ class TokenManager {
 		$module    = (string) ( $tool['module'] ?? 'core' );
 		$risk_tier = (string) ( $tool['risk_tier'] ?? 'safe' );
 
-		if ( 'safe' === $risk_tier && in_array( 'read', $scopes, true ) ) {
-			return true;
+		if ( 'safe' === $risk_tier ) {
+			if ( in_array( 'read:all', $scopes, true ) || in_array( $module . ':read', $scopes, true ) ) {
+				return true;
+			}
+			if ( in_array( 'read', $scopes, true ) && ! in_array( $module, self::SENSITIVE_READ_MODULES, true ) ) {
+				return true;
+			}
 		}
 
 		if ( in_array( $module, $scopes, true ) ) {
@@ -210,6 +223,99 @@ class TokenManager {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Validate an IP address or CIDR block (IPv4 or IPv6).
+	 */
+	public static function is_valid_ip_or_cidr( string $entry ): bool {
+		if ( filter_var( $entry, FILTER_VALIDATE_IP ) ) {
+			return true;
+		}
+
+		if ( false === strpos( $entry, '/' ) ) {
+			return false;
+		}
+
+		[ $subnet, $prefix ] = explode( '/', $entry, 2 );
+		if ( ! ctype_digit( $prefix ) ) {
+			return false;
+		}
+
+		$prefix_len = (int) $prefix;
+		if ( filter_var( $subnet, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
+			return $prefix_len >= 0 && $prefix_len <= 32;
+		}
+		if ( filter_var( $subnet, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
+			return $prefix_len >= 0 && $prefix_len <= 128;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check whether a client IP matches any exact IP or CIDR entry in an allowlist.
+	 *
+	 * @param string   $client_ip Validated client IP.
+	 * @param string[] $allowlist List of IPs or CIDR ranges.
+	 */
+	public static function ip_matches_allowlist( string $client_ip, array $allowlist ): bool {
+		if ( '' === $client_ip || ! filter_var( $client_ip, FILTER_VALIDATE_IP ) ) {
+			return false;
+		}
+
+		foreach ( $allowlist as $entry ) {
+			$entry = trim( (string) $entry );
+			if ( '' === $entry ) {
+				continue;
+			}
+			if ( $client_ip === $entry ) {
+				return true;
+			}
+			if ( false !== strpos( $entry, '/' ) && self::ip_in_cidr( $client_ip, $entry ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if an IPv4 or IPv6 address falls within a CIDR subnet.
+	 */
+	private static function ip_in_cidr( string $ip, string $cidr ): bool {
+		[ $subnet, $prefix ] = explode( '/', $cidr, 2 );
+		if ( ! ctype_digit( $prefix ) ) {
+			return false;
+		}
+
+		$ip_bin     = @inet_pton( $ip );
+		$subnet_bin = @inet_pton( $subnet );
+		if ( false === $ip_bin || false === $subnet_bin || strlen( $ip_bin ) !== strlen( $subnet_bin ) ) {
+			return false;
+		}
+
+		$prefix_len = (int) $prefix;
+		$max_bits   = strlen( $ip_bin ) * 8;
+		if ( $prefix_len < 0 || $prefix_len > $max_bits ) {
+			return false;
+		}
+
+		$full_bytes = intdiv( $prefix_len, 8 );
+		$rem_bits   = $prefix_len % 8;
+
+		if ( $full_bytes > 0 && substr( $ip_bin, 0, $full_bytes ) !== substr( $subnet_bin, 0, $full_bytes ) ) {
+			return false;
+		}
+
+		if ( $rem_bits > 0 ) {
+			$mask = ( 0xFF << ( 8 - $rem_bits ) ) & 0xFF;
+			if ( ( ord( $ip_bin[ $full_bytes ] ) & $mask ) !== ( ord( $subnet_bin[ $full_bytes ] ) & $mask ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**

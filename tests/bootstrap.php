@@ -34,7 +34,7 @@ class WpMcp_Test_State {
 		self::$options       = [
 			'blogname'            => 'Test WordPress Store',
 			'blogdescription'     => 'Just another AI-powered site',
-			'active_plugins'      => [ 'wp-mcp/wp-mcp.php', 'woocommerce/woocommerce.php' ],
+			'active_plugins'      => [ 'rickmcp/rickmcp.php', 'woocommerce/woocommerce.php' ],
 			'permalink_structure' => '/%postname%/',
 		];
 		self::$transients    = [];

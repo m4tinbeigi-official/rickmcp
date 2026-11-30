@@ -71,7 +71,7 @@ class Addon implements AddonInterface {
 		$forms = [];
 
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
-			$rows  = $wpdb->get_results( "SELECT id, form_key, name, status, created_at FROM {$table} ORDER BY id DESC LIMIT 100", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT id, form_key, name, status, created_at FROM %i ORDER BY id DESC LIMIT 100', $table ), ARRAY_A );
 			$forms = is_array( $rows ) ? $rows : [];
 		}
 
@@ -91,7 +91,7 @@ class Addon implements AddonInterface {
 		$entries = [];
 
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
-			$rows    = $wpdb->get_results( $wpdb->prepare( "SELECT id, item_key, name, created_at FROM {$table} WHERE form_id = %d ORDER BY id DESC LIMIT %d", $form_id, $limit ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rows    = $wpdb->get_results( $wpdb->prepare( 'SELECT id, item_key, name, created_at FROM %i WHERE form_id = %d ORDER BY id DESC LIMIT %d', $table, $form_id, $limit ), ARRAY_A );
 			$entries = is_array( $rows ) ? $rows : [];
 		}
 

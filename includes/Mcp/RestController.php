@@ -255,15 +255,31 @@ class RestController {
 	/**
 	 * Attach configured CORS headers to a REST response.
 	 */
-	private function apply_cors_headers( \WP_REST_Response $response ): \WP_REST_Response {
+	private function apply_cors_headers( \WP_REST_Response $response, ?\WP_REST_Request $request = null ): \WP_REST_Response {
 		$settings = Plugin::get_settings();
-		$cors     = trim( (string) ( $settings['allowed_cors_origins'] ?? '' ) );
-		if ( '' !== $cors ) {
-			$response->header( 'Access-Control-Allow-Origin', $cors );
+		$cors_raw = trim( (string) ( $settings['allowed_cors_origins'] ?? '' ) );
+		if ( '' === $cors_raw ) {
+			return $response;
+		}
+
+		$allowed = array_values( array_filter( array_map( 'trim', preg_split( '/[\s,]+/', $cors_raw ) ) ) );
+		$origin  = $request ? trim( (string) $request->get_header( 'origin' ) ) : '';
+
+		if ( in_array( '*', $allowed, true ) ) {
+			$response->header( 'Access-Control-Allow-Origin', '*' );
+			$response->header( 'Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS' );
+			$response->header( 'Access-Control-Allow-Headers', 'Authorization, Content-Type, Mcp-Session-Id, X-WP-MCP-Token' );
+			return $response;
+		}
+
+		if ( '' !== $origin && in_array( $origin, $allowed, true ) ) {
+			$response->header( 'Access-Control-Allow-Origin', $origin );
+			$response->header( 'Vary', 'Origin' );
 			$response->header( 'Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS' );
 			$response->header( 'Access-Control-Allow-Headers', 'Authorization, Content-Type, Mcp-Session-Id, X-WP-MCP-Token' );
 			$response->header( 'Access-Control-Allow-Credentials', 'true' );
 		}
+
 		return $response;
 	}
 
@@ -285,14 +301,14 @@ class RestController {
 
 		if ( 'OPTIONS' === $method ) {
 			$options_res = new \WP_REST_Response( null, 204 );
-			return $this->apply_cors_headers( $options_res );
+			return $this->apply_cors_headers( $options_res, $request );
 		}
 
 		if ( 'DELETE' === $method ) {
 			if ( '' !== $session_id ) {
 				delete_transient( 'wp_mcp_sess_' . md5( $session_id ) );
 			}
-			return $this->apply_cors_headers( new \WP_REST_Response( [ 'closed' => true ], 200 ) );
+			return $this->apply_cors_headers( new \WP_REST_Response( [ 'closed' => true ], 200 ), $request );
 		}
 
 		if ( 'GET' === $method ) {
@@ -307,7 +323,8 @@ class RestController {
 						'status'          => 'ready',
 					],
 					200
-				)
+				),
+				$request
 			);
 		}
 
@@ -315,16 +332,27 @@ class RestController {
 		$raw     = $request->get_body();
 		$payload = ! empty( $body ) ? $body : json_decode( $raw, true );
 
+		$is_initialize = is_array( $payload ) && 'initialize' === ( $payload['method'] ?? '' );
+		if ( '' !== $session_id && ! $is_initialize ) {
+			$sess_owner = get_transient( 'wp_mcp_sess_' . md5( $session_id ) );
+			if ( false === $sess_owner ) {
+				return $this->apply_cors_headers(
+					new \WP_REST_Response( [ 'error' => 'Session not found or expired. Please re-initialize.' ], 404 ),
+					$request
+				);
+			}
+		}
+
 		$auth_context = $this->current_auth_context ?? [];
 		$response     = $this->server->handle_payload( $payload, $auth_context );
 
 		if ( null === $response ) {
-			return $this->apply_cors_headers( new \WP_REST_Response( null, 202 ) );
+			return $this->apply_cors_headers( new \WP_REST_Response( null, 202 ), $request );
 		}
 
-		if ( '' === $session_id && is_array( $payload ) && 'initialize' === ( $payload['method'] ?? '' ) ) {
+		if ( '' === $session_id && $is_initialize ) {
 			$session_id = 'wpmcp_' . wp_generate_uuid4();
-			set_transient( 'wp_mcp_sess_' . md5( $session_id ), $auth_context['user_id'] ?? 0, DAY_IN_SECONDS );
+			set_transient( 'wp_mcp_sess_' . md5( $session_id ), (int) ( $auth_context['user_id'] ?? 0 ), DAY_IN_SECONDS );
 		}
 
 		$rest_response = new \WP_REST_Response( $response, 200 );
@@ -332,7 +360,7 @@ class RestController {
 			$rest_response->header( 'Mcp-Session-Id', $session_id );
 		}
 
-		return $this->apply_cors_headers( $rest_response );
+		return $this->apply_cors_headers( $rest_response, $request );
 	}
 
 	/**
@@ -373,17 +401,24 @@ class RestController {
 			}
 
 			$queue_key = 'wp_mcp_sse_q_' . md5( $session_id );
-			$queue     = get_transient( $queue_key );
-			if ( is_array( $queue ) && ! empty( $queue ) ) {
-				delete_transient( $queue_key );
-				foreach ( $queue as $event_payload ) {
-					echo "event: message\n";
-					echo 'data: ' . wp_json_encode( $event_payload ) . "\n\n";
+			$lock_key  = 'wp_mcp_sse_l_' . md5( $session_id );
+			if ( ! get_transient( $lock_key ) ) {
+				set_transient( $lock_key, 1, 2 );
+				$queue = get_transient( $queue_key );
+				if ( is_array( $queue ) && ! empty( $queue ) ) {
+					delete_transient( $queue_key );
+					delete_transient( $lock_key );
+					foreach ( $queue as $event_payload ) {
+						echo "event: message\n";
+						echo 'data: ' . wp_json_encode( $event_payload ) . "\n\n";
+					}
+					if ( ob_get_level() > 0 ) {
+						@ob_flush(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+					}
+					flush();
+				} else {
+					delete_transient( $lock_key );
 				}
-				if ( ob_get_level() > 0 ) {
-					@ob_flush(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-				}
-				flush();
 			}
 			usleep( 500000 );
 			++$iterations;
@@ -403,12 +438,18 @@ class RestController {
 
 		if ( null !== $response && '' !== $session_id ) {
 			$queue_key = 'wp_mcp_sse_q_' . md5( $session_id );
-			$queue     = get_transient( $queue_key );
+			$lock_key  = 'wp_mcp_sse_l_' . md5( $session_id );
+			for ( $i = 0; $i < 10 && get_transient( $lock_key ); $i++ ) {
+				usleep( 10000 );
+			}
+			set_transient( $lock_key, 1, 2 );
+			$queue = get_transient( $queue_key );
 			if ( ! is_array( $queue ) ) {
 				$queue = [];
 			}
 			$queue[] = $response;
 			set_transient( $queue_key, $queue, 300 );
+			delete_transient( $lock_key );
 		}
 
 		return new \WP_REST_Response( $response ?? [ 'accepted' => true ], 202 );

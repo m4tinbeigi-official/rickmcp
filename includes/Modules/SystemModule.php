@@ -433,24 +433,58 @@ class SystemModule implements ModuleInterface {
 		$deleted_revisions  = 0;
 
 		if ( $clean_transients && isset( $wpdb->options ) ) {
-			$now = time();
+			$now     = time();
+			$prefix  = '_transient_timeout_';
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$res = $wpdb->query(
+			$expired = $wpdb->get_col(
 				$wpdb->prepare(
-					"DELETE FROM `{$wpdb->options}` WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d",
-					$wpdb->esc_like( '_transient_timeout_' ) . '%',
+					"SELECT option_name FROM `{$wpdb->options}` WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d",
+					$wpdb->esc_like( $prefix ) . '%',
 					$now
 				)
 			);
-			$deleted_transients = is_int( $res ) ? $res : 0;
+			if ( is_array( $expired ) && ! empty( $expired ) ) {
+				foreach ( $expired as $timeout_key ) {
+					$t_name = substr( (string) $timeout_key, strlen( $prefix ) );
+					if ( delete_transient( $t_name ) ) {
+						++$deleted_transients;
+					}
+				}
+			} else {
+				// Fallback for minimal DB mocks.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$res = $wpdb->query(
+					$wpdb->prepare(
+						"DELETE FROM `{$wpdb->options}` WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d",
+						$wpdb->esc_like( $prefix ) . '%',
+						$now
+					)
+				);
+				$deleted_transients = is_int( $res ) ? $res : 0;
+			}
 		}
 
 		if ( $clean_revisions && isset( $wpdb->posts ) ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$res = $wpdb->query(
-				$wpdb->prepare( "DELETE FROM `{$wpdb->posts}` WHERE post_type = %s", 'revision' )
+			$rev_ids = $wpdb->get_col(
+				$wpdb->prepare( "SELECT ID FROM `{$wpdb->posts}` WHERE post_type = %s", 'revision' )
 			);
-			$deleted_revisions = is_int( $res ) ? $res : 0;
+			if ( is_array( $rev_ids ) && ! empty( $rev_ids ) ) {
+				foreach ( $rev_ids as $rev_id ) {
+					$deleted = function_exists( 'wp_delete_post_revision' )
+						? wp_delete_post_revision( (int) $rev_id )
+						: wp_delete_post( (int) $rev_id, true );
+					if ( $deleted ) {
+						++$deleted_revisions;
+					}
+				}
+			} else {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$res = $wpdb->query(
+					$wpdb->prepare( "DELETE FROM `{$wpdb->posts}` WHERE post_type = %s", 'revision' )
+				);
+				$deleted_revisions = is_int( $res ) ? $res : 0;
+			}
 		}
 
 		return [

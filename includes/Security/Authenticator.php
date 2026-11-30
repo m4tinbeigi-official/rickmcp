@@ -34,11 +34,11 @@ class Authenticator {
 		$client_ip = $this->resolve_client_ip();
 		$settings  = Plugin::get_settings();
 
-		// Global IP allowlist check if configured.
+		// Global IP allowlist check if configured (supports exact IPs and CIDR ranges).
 		$global_ips_raw = trim( (string) ( $settings['global_ip_allowlist'] ?? '' ) );
 		if ( '' !== $global_ips_raw ) {
 			$allowed_list = array_values( array_filter( array_map( 'trim', preg_split( '/[\s,]+/', $global_ips_raw ) ) ) );
-			if ( ! empty( $allowed_list ) && ! in_array( $client_ip, $allowed_list, true ) ) {
+			if ( ! empty( $allowed_list ) && ! TokenManager::ip_matches_allowlist( $client_ip, $allowed_list ) ) {
 				Plugin::send_security_alert(
 					'Blocked Unauthorized IP',
 					sprintf( 'Connection from IP %s was rejected because it is not in the global allowlist.', $client_ip )

@@ -1,0 +1,427 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to function method_exists\(\) with ''Astra_Minify'' and ''refresh_assets'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: addons/astra-theme/Addon.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''\\\\TIELABS_HELPER'' and ''clear_transients'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: addons/jannah-theme/Addon.php
+
+		-
+			message: '#^Function jet_engine not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: addons/jet-engine/Addon.php
+
+		-
+			message: '#^Parameter \#1 \$args of function get_posts expects array\{numberposts\?\: int, category\?\: int\|string, include\?\: array\<int\>, exclude\?\: array\<int\>, suppress_filters\?\: bool, attachment_id\?\: int, author\?\: int\|string, author_name\?\: string, \.\.\.\}\|null, array\{post_type\: ''sfwd\-lessons'', post_status\: ''any'', posts_per_page\: 100, meta_key\: ''course_id'', meta_value\: int\<1, max\>\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: addons/learndash/Addon.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ''\\\\UAGB_Admin_Helper'' and ''clear_cache'' will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: addons/spectra/Addon.php
+
+		-
+			message: '#^Property WP_Post\:\:\$post_modified \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: addons/woodmart-theme/Addon.php
+
+		-
+			message: '#^Property WP_Post\:\:\$post_type \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 4
+			path: addons/woodmart-theme/Addon.php
+
+		-
+			message: '#^Parameter \#4 \$autoload of function add_option expects bool\|null, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: includes/Activator.php
+
+		-
+			message: '#^Constant WP_MCP_PATH not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: includes/Addons/AddonManager.php
+
+		-
+			message: '#^Constant WP_MCP_BASENAME not found\.$#'
+			identifier: constant.notFound
+			count: 2
+			path: includes/Admin/AdminPage.php
+
+		-
+			message: '#^Constant WP_MCP_URL not found\.$#'
+			identifier: constant.notFound
+			count: 2
+			path: includes/Admin/AdminPage.php
+
+		-
+			message: '#^Property WpMcp\\Admin\\AdminPage\:\:\$audit_logger is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: includes/Admin/AdminPage.php
+
+		-
+			message: '#^Property WpMcp\\Admin\\AdminPage\:\:\$registry is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: includes/Admin/AdminPage.php
+
+		-
+			message: '#^Property WpMcp\\Admin\\AdminPage\:\:\$token_manager is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: includes/Admin/AdminPage.php
+
+		-
+			message: '#^Cannot call method prepare\(\) on class\-string\|object\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: includes/Audit/AuditLogger.php
+
+		-
+			message: '#^Cannot call method query\(\) on class\-string\|object\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: includes/Audit/AuditLogger.php
+
+		-
+			message: '#^Call to static method error\(\) on an unknown class WP_CLI\.$#'
+			identifier: class.notFound
+			count: 5
+			path: includes/Cli/Commands.php
+
+		-
+			message: '#^Call to static method line\(\) on an unknown class WP_CLI\.$#'
+			identifier: class.notFound
+			count: 7
+			path: includes/Cli/Commands.php
+
+		-
+			message: '#^Call to static method success\(\) on an unknown class WP_CLI\.$#'
+			identifier: class.notFound
+			count: 7
+			path: includes/Cli/Commands.php
+
+		-
+			message: '#^Call to static method warning\(\) on an unknown class WP_CLI\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Cli/Commands.php
+
+		-
+			message: '#^Function WP_CLI\\Utils\\format_items not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: includes/Cli/Commands.php
+
+		-
+			message: '#^Property WP_Comment\:\:\$comment_author \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: includes/Events/WebhookDispatcher.php
+
+		-
+			message: '#^Property WP_Comment\:\:\$comment_post_ID \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: includes/Events/WebhookDispatcher.php
+
+		-
+			message: '#^Property WpMcp\\Mcp\\RestController\:\:\$snapshot_manager is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: includes/Mcp/RestController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/Modules/AbilitiesBridgeModule.php
+
+		-
+			message: '#^Method WpMcp\\Modules\\ContentModule\:\:tool_list_posts\(\) should return array\<string, mixed\> but returns WP_Error\.$#'
+			identifier: return.type
+			count: 1
+			path: includes/Modules/ContentModule.php
+
+		-
+			message: '#^Parameter \#1 \$post of function wp_get_post_revision is passed by reference, so it expects variables only\.$#'
+			identifier: argument.byRef
+			count: 1
+			path: includes/Modules/ContentModule.php
+
+		-
+			message: '#^Property WP_Block_Type\:\:\$title \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: includes/Modules/DiscoveryModule.php
+
+		-
+			message: '#^Property WP_Post_Type\:\:\$hierarchical \(bool\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: includes/Modules/DiscoveryModule.php
+
+		-
+			message: '#^Property WP_Post_Type\:\:\$label \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: includes/Modules/DiscoveryModule.php
+
+		-
+			message: '#^Property WP_Taxonomy\:\:\$hierarchical \(bool\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: includes/Modules/DiscoveryModule.php
+
+		-
+			message: '#^Property WP_Taxonomy\:\:\$label \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: includes/Modules/DiscoveryModule.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/Modules/SystemModule.php
+
+		-
+			message: '#^Call to method get_status\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method get_status\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method save\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method save\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_attributes\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_attributes\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_category_ids\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_category_ids\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_description\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_description\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_image_id\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_image_id\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_manage_stock\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_manage_stock\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_name\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_name\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_regular_price\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_regular_price\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_sale_price\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_sale_price\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_short_description\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_short_description\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_sku\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_sku\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_status\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_status\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_stock_quantity\(\) on an unknown class WC_Product_Simple\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Call to method set_stock_quantity\(\) on an unknown class WC_Product_Variable\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Function wc_clean not found\.$#'
+			identifier: function.notFound
+			count: 11
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Function wc_create_refund not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Function wc_get_order not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Function wc_get_orders not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Function wc_get_product not found\.$#'
+			identifier: function.notFound
+			count: 9
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Function wc_get_products not found\.$#'
+			identifier: function.notFound
+			count: 3
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Instantiated class WC_Product_Simple not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Parameter \#1 \$commentdata of function wp_insert_comment expects array\{comment_agent\?\: string, comment_approved\?\: int\|string, comment_author\?\: string, comment_author_email\?\: string, comment_author_IP\?\: string, comment_author_url\?\: string, comment_content\?\: string, comment_date\?\: string, \.\.\.\}, array\{comment_post_ID\: numeric\-string, comment_parent\: int\<1, max\>, comment_content\: string, user_id\: int\<0, max\>\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/Modules/WooCommerceModule.php
+
+		-
+			message: '#^Action callback returns int but should not return anything\.$#'
+			identifier: return.void
+			count: 1
+			path: includes/Plugin.php
+
+		-
+			message: '#^Method WpMcp\\Security\\Guard\:\:check_two_phase\(\) should return array\<string, mixed\>\|null but returns WP_Error\.$#'
+			identifier: return.type
+			count: 1
+			path: includes/Security/Guard.php

@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<ruleset name="RickMCP">
+	<description>WordPress Coding Standards for RickMCP (WP-MCP)</description>
+
+	<file>rickmcp.php</file>
+	<file>uninstall.php</file>
+	<file>includes</file>
+	<file>addons</file>
+
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+	<exclude-pattern>/dist/*</exclude-pattern>
+	<exclude-pattern>/tests/*</exclude-pattern>
+	<exclude-pattern>/brag-output/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<config name="minimum_wp_version" value="6.4"/>
+	<config name="testVersion" value="8.0-"/>
+
+	<rule ref="WordPress-Core">
+		<!-- Allow PSR-4 file naming in includes/ and addons/ -->
+		<exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+		<exclude name="WordPress.Files.FileName.NotHyphenatedLowercase"/>
+	</rule>
+
+	<rule ref="WordPress-Extra"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="rickmcp"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

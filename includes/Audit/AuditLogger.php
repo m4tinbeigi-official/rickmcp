@@ -175,4 +175,73 @@ class AuditLogger {
 
 		return $result;
 	}
+
+	/**
+	 * Delete audit log entries older than retention days.
+	 *
+	 * @param int|null $days Optional retention days override.
+	 */
+	public function cleanup_expired_logs( ?int $days = null ): int {
+		global $wpdb;
+
+		$settings = \WpMcp\Plugin::get_settings();
+		$days     = max( 1, $days ?? (int) ( $settings['audit_retention_days'] ?? 90 ) );
+		$cutoff   = gmdate( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
+		$table    = $wpdb->prefix . 'wp_mcp_audit_logs';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$deleted = $wpdb->query(
+			$wpdb->prepare( "DELETE FROM `{$table}` WHERE created_at < %s", $cutoff )
+		);
+
+		return is_int( $deleted ) ? $deleted : 0;
+	}
+
+	/**
+	 * Compute live usage analytics from recent audit log entries.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function get_usage_stats(): array {
+		$logs        = $this->get_logs( 200, 0 );
+		$total       = count( $logs );
+		$success     = 0;
+		$denied      = 0;
+		$errors      = 0;
+		$rollbacks   = 0;
+		$tool_counts = [];
+
+		foreach ( $logs as $row ) {
+			$status = (string) ( $row['status'] ?? '' );
+			if ( 'success' === $status || 'dry_run' === $status ) {
+				++$success;
+			} elseif ( 'denied' === $status ) {
+				++$denied;
+			} elseif ( 'error' === $status ) {
+				++$errors;
+			}
+			if ( ! empty( $row['rolled_back_at'] ) ) {
+				++$rollbacks;
+			}
+			$tool = (string) ( $row['tool_name'] ?? '' );
+			if ( '' !== $tool ) {
+				$tool_counts[ $tool ] = ( $tool_counts[ $tool ] ?? 0 ) + 1;
+			}
+		}
+
+		arsort( $tool_counts );
+		$top_tools = [];
+		foreach ( array_slice( $tool_counts, 0, 5, true ) as $name => $count ) {
+			$top_tools[] = [ 'name' => $name, 'count' => $count ];
+		}
+
+		return [
+			'total_calls'   => $total,
+			'success_calls' => $success,
+			'denied_calls'  => $denied,
+			'error_calls'   => $errors,
+			'rollbacks'     => $rollbacks,
+			'top_tools'     => $top_tools,
+		];
+	}
 }

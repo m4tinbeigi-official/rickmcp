@@ -1,0 +1,124 @@
+# Copyright (C) 2026 Rick Sanchez
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: WP-MCP 1.1.0\n"
+"Report-Msgid-Bugs-To: https://ricksanchez.ir\n"
+"POT-Creation-Date: 2026-11-30 13:45+0330\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: Rick Sanchez <https://ricksanchez.ir>\n"
+"Language-Team: WP-MCP\n"
+
+msgid "WP-MCP"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Author Website"
+msgstr ""
+
+msgid "Loading WP-MCP..."
+msgstr ""
+
+msgid "You do not have permission to access WP-MCP."
+msgstr ""
+
+msgid "Quick Connect"
+msgstr ""
+
+msgid "User Guide"
+msgstr ""
+
+msgid "Plugin Add-ons"
+msgstr ""
+
+msgid "Modules & Tools"
+msgstr ""
+
+msgid "Audit Log & Rollback"
+msgstr ""
+
+msgid "Playground"
+msgstr ""
+
+msgid "Security Settings"
+msgstr ""
+
+msgid "About Author"
+msgstr ""
+
+msgid "Emergency Kill Switch"
+msgstr ""
+
+msgid "Resume AI Connections"
+msgstr ""
+
+msgid "Emergency Kill Switch is ACTIVE: All incoming MCP requests are suspended (HTTP 503)."
+msgstr ""
+
+msgid "WP-MCP emergency kill switch is active. All AI connections are suspended."
+msgstr ""
+
+msgid "Server Status"
+msgstr ""
+
+msgid "Usage Analytics"
+msgstr ""
+
+msgid "About the Author"
+msgstr ""
+
+msgid "Generate Token"
+msgstr ""
+
+msgid "Issued Tokens"
+msgstr ""
+
+msgid "Save Changes"
+msgstr ""
+
+msgid "Save Settings"
+msgstr ""
+
+msgid "Run Tool"
+msgstr ""
+
+msgid "Rollback"
+msgstr ""
+
+msgid "Restored"
+msgstr ""
+
+msgid "Activate"
+msgstr ""
+
+msgid "Deactivate"
+msgstr ""
+
+msgid "Delete Add-on"
+msgstr ""
+
+msgid "Install Now"
+msgstr ""
+
+msgid "Copied to clipboard."
+msgstr ""
+
+msgid "Total Calls"
+msgstr ""
+
+msgid "Successful"
+msgstr ""
+
+msgid "Blocked / Denied"
+msgstr ""
+
+msgid "Rollbacks"
+msgstr ""
+
+msgid "Top Tools"
+msgstr ""

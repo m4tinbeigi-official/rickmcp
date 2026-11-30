@@ -5,6 +5,8 @@
 	const root = document.getElementById('wp-mcp-admin-root');
 	if (!root) return;
 
+	const tr = (key, fallback) => (cfg.i18n && cfg.i18n[key]) ? cfg.i18n[key] : fallback;
+
 	const author = cfg.author || {
 		name: 'Rick Sanchez',
 		url: 'https://ricksanchez.ir',
@@ -31,7 +33,8 @@
 		woocommerce: { label: 'WooCommerce Suite', desc: 'Simple/Variable products, bulk price Dry-Run, orders, refunds, coupons, analytics', tier: 'bulk' },
 		seo: { label: 'SEO & Custom Fields', desc: 'Yoast SEO, Rank Math, ACF & custom post meta', tier: 'standard' },
 		discovery: { label: 'Universal Discovery', desc: 'CPTs, Taxonomies, Gutenberg Block Registry, REST route schemas', tier: 'safe' },
-		addons: { label: 'Plugin Add-ons Engine', desc: 'Installable/Removable adapters for Elementor, ACF, CF7, WPForms, LiteSpeed, Redirection, Polylang', tier: 'standard' },
+		addons: { label: 'Plugin Add-ons Engine', desc: 'Installable/Removable adapters for Elementor, ACF, CF7, WPForms, Redirection, LiteSpeed, Polylang, WP Rocket, Gravity Forms, WPML, Tutor LMS & WoodMart', tier: 'standard' },
+		multisite: { label: 'Multisite Network (Opt-In)', desc: 'List network sites and inspect sub-site summaries via switch_to_blog', tier: 'critical' },
 		users: { label: 'Users & Roles (Opt-In)', desc: 'User listing and guarded role updates (Admin escalation blocked)', tier: 'critical' },
 		system: { label: 'System & Diagnostics (Opt-In)', desc: 'Allowlisted options, WP-Cron, Site Health & redacted debug.log', tier: 'critical' },
 		plugins: { label: 'Plugins Lifecycle (Opt-In)', desc: 'List plugins, activate/deactivate safely, install WordPress.org slugs', tier: 'critical' },
@@ -118,13 +121,13 @@
 			</h1>
 			<span class="wp-mcp-top-actions">
 				<button type="button" class="page-title-action" data-action="toggle-kill-switch">
-					${ks ? 'Resume AI Connections' : 'Emergency Kill Switch'}
+					${ks ? esc(tr('killSwitchResume', 'Resume AI Connections')) : esc(tr('killSwitchEngage', 'Emergency Kill Switch'))}
 				</button>
 			</span>
 			<hr class="wp-header-end" />
 			${ks ? `
 				<div class="notice notice-error">
-					<p><strong>Emergency Kill Switch is ACTIVE:</strong> All incoming MCP requests are suspended (HTTP 503).</p>
+					<p><strong>${esc(tr('killSwitchActiveMsg', 'Emergency Kill Switch is ACTIVE: All incoming MCP requests are suspended (HTTP 503).'))}</strong></p>
 				</div>
 			` : ''}
 			${state.notice ? `
@@ -137,14 +140,14 @@
 
 	function renderTabs() {
 		const tabs = [
-			['connect', 'dashicons-admin-network', 'Quick Connect'],
-			['guide', 'dashicons-book-alt', 'User Guide'],
-			['addons', 'dashicons-admin-plugins', 'Plugin Add-ons'],
-			['modules', 'dashicons-screenoptions', 'Modules & Tools'],
-			['audit', 'dashicons-backup', 'Audit Log & Rollback'],
-			['playground', 'dashicons-editor-code', 'Playground'],
-			['settings', 'dashicons-admin-settings', 'Security Settings'],
-			['about', 'dashicons-admin-users', 'About Author'],
+			['connect', 'dashicons-admin-network', tr('tabConnect', 'Quick Connect')],
+			['guide', 'dashicons-book-alt', tr('tabGuide', 'User Guide')],
+			['addons', 'dashicons-admin-plugins', tr('tabAddons', 'Plugin Add-ons')],
+			['modules', 'dashicons-screenoptions', tr('tabModules', 'Modules & Tools')],
+			['audit', 'dashicons-backup', tr('tabAudit', 'Audit Log & Rollback')],
+			['playground', 'dashicons-editor-code', tr('tabPlayground', 'Playground')],
+			['settings', 'dashicons-admin-settings', tr('tabSettings', 'Security Settings')],
+			['about', 'dashicons-admin-users', tr('tabAbout', 'About Author')],
 		];
 		return `
 			<nav class="nav-tab-wrapper wp-clearfix wp-mcp-nav-tabs" aria-label="Secondary menu">
@@ -159,20 +162,38 @@
 	}
 
 	function renderSidebarBox() {
+		const stats = state.data.usage_stats || {};
+		const topTools = stats.top_tools || [];
 		return `
 			<aside>
 				<div class="postbox">
-					<div class="postbox-header"><h2 class="hndle">Server Status</h2></div>
+					<div class="postbox-header"><h2 class="hndle">${esc(tr('serverStatus', 'Server Status'))}</h2></div>
 					<div class="inside">
 						<p><strong>MCP Endpoint:</strong><br><code>${esc(state.data.mcp_endpoint)}</code></p>
 						<p><strong>SSE Endpoint:</strong><br><code>${esc(state.data.sse_endpoint)}</code></p>
+						<p><strong>OAuth 2.1 Discovery:</strong><br><code>${esc((cfg.homeUrl || '') + '/.well-known/oauth-authorization-server')}</code></p>
 						<p><strong>Active Tools:</strong> ${(state.data.active_tools || []).length}</p>
 						<p><strong>WooCommerce:</strong> ${state.data.woocommerce ? 'Detected' : 'Not Active'}</p>
 					</div>
 				</div>
 
 				<div class="postbox">
-					<div class="postbox-header"><h2 class="hndle">About the Author</h2></div>
+					<div class="postbox-header"><h2 class="hndle">${esc(tr('usageAnalytics', 'Usage Analytics'))}</h2></div>
+					<div class="inside">
+						<p><strong>${esc(tr('totalCalls', 'Total Calls'))}:</strong> ${esc(stats.total_calls || 0)}</p>
+						<p><strong>${esc(tr('successCalls', 'Successful'))}:</strong> ${esc(stats.success_calls || 0)} &nbsp;|&nbsp; <strong>${esc(tr('deniedCalls', 'Blocked / Denied'))}:</strong> ${esc(stats.denied_calls || 0)}</p>
+						<p><strong>${esc(tr('rollbacksCount', 'Rollbacks'))}:</strong> ${esc(stats.rollbacks || 0)}</p>
+						${topTools.length > 0 ? `
+							<p><strong>${esc(tr('topTools', 'Top Tools'))}:</strong></p>
+							<ul style="margin:4px 0 0 16px;list-style:disc;">
+								${topTools.map((item) => `<li><code>${esc(item.name)}</code> (${esc(item.count)})</li>`).join('')}
+							</ul>
+						` : ''}
+					</div>
+				</div>
+
+				<div class="postbox">
+					<div class="postbox-header"><h2 class="hndle">${esc(tr('aboutAuthor', 'About the Author'))}</h2></div>
 					<div class="inside">
 						<p>
 							Created by <strong><a href="${esc(author.url)}" target="_blank" rel="noopener noreferrer">${esc(author.name)}</a></strong>
@@ -636,6 +657,8 @@
 										<li><strong>Claude Desktop (macOS):</strong> <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></li>
 										<li><strong>Claude Desktop (Windows):</strong> <code>%APPDATA%\\Claude\\claude_desktop_config.json</code></li>
 										<li><strong>Endpoint URL:</strong> <code>${esc(cfg.mcpUrl)}</code></li>
+										<li><strong>OAuth 2.1 + PKCE Metadata:</strong> <code>${esc((cfg.homeUrl || '') + '/.well-known/oauth-authorization-server')}</code></li>
+										<li><strong>WP-CLI Commands:</strong> <code>wp mcp status</code>, <code>wp mcp token create --preset=store_manager</code>, <code>wp mcp kill-switch on</code></li>
 									</ul>
 								</td>
 							</tr>
@@ -648,8 +671,8 @@
 							<tr>
 								<td><strong>${isFa ? '۵. افزونه‌های جانبی' : '5. Add-ons'}</strong></td>
 								<td>${isFa
-									? 'در تب <strong>Plugin Add-ons</strong> آداپتور افزونه‌های معروف (Elementor، ACF، Contact Form 7، WPForms، Redirection، LiteSpeed Cache، Polylang) به‌صورت پیش‌فرض نصب هستند. هر کدام را می‌توانید فعال/غیرفعال یا حذف و دوباره نصب کنید.'
-									: 'Visit <strong>Plugin Add-ons</strong> to activate, deactivate, uninstall, reinstall, or upload custom adapters for Elementor, ACF, Contact Form 7, WPForms, Redirection, LiteSpeed Cache, and Polylang.'}</td>
+									? 'در تب <strong>Plugin Add-ons</strong> آداپتور ۱۲ افزونه معروف (Elementor، ACF، Contact Form 7، WPForms، Redirection، LiteSpeed Cache، Polylang، WP Rocket، Gravity Forms، WPML، Tutor LMS، WoodMart) به‌صورت پیش‌فرض نصب هستند. هر کدام را می‌توانید فعال/غیرفعال یا حذف و دوباره نصب کنید.'
+									: 'Visit <strong>Plugin Add-ons</strong> to activate, deactivate, uninstall, reinstall, or upload custom adapters for Elementor, ACF, Contact Form 7, WPForms, Redirection, LiteSpeed Cache, Polylang, WP Rocket, Gravity Forms, WPML, Tutor LMS, and WoodMart.'}</td>
 							</tr>
 						</tbody>
 					</table>
@@ -805,7 +828,7 @@
 		root.querySelectorAll('[data-copy]').forEach((btn) => {
 			btn.addEventListener('click', async () => {
 				await navigator.clipboard.writeText(btn.getAttribute('data-copy') || '');
-				state.notice = 'Copied to clipboard.';
+				state.notice = tr('copied', 'Copied to clipboard.');
 				state.noticeType = 'success';
 				render();
 			});

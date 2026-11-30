@@ -1,0 +1,16 @@
+{
+  "slug": "woodmart-theme",
+  "name": "WoodMart Theme Options",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "WooCommerce Themes",
+  "target_plugin": "WoodMart Core",
+  "target_plugin_file": "woodmart-core/woodmart-core.php",
+  "description": "Inspect and safely update non-script WoodMart Redux theme options (colors, shop layout, promo banner) with snapshot rollback.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\WoodMart\\Addon",
+  "tools": [
+    "wp_mcp_woodmart_get_options",
+    "wp_mcp_woodmart_update_option"
+  ]
+}

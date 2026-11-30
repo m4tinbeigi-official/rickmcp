@@ -97,6 +97,57 @@ class MediaModule implements ModuleInterface {
 				'callback'    => [ $this, 'tool_update_media_meta' ],
 			]
 		);
+
+		$registry->register_tool(
+			'wp_mcp_upload_media_base64',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Upload Image from Base64 Payload',
+				'description' => 'Upload a validated raster image (PNG/JPG/GIF/WebP) from base64 data directly into WordPress Media Library.',
+				'capability'  => 'upload_files',
+				'risk_tier'   => 'standard',
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'filename', 'data_base64' ],
+					'properties' => [
+						'filename'    => [ 'type' => 'string' ],
+						'data_base64' => [ 'type' => 'string' ],
+						'title'       => [ 'type' => 'string' ],
+						'alt_text'    => [ 'type' => 'string' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_upload_media_base64' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_bulk_audit_alt_text',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Bulk Update Media Alt Texts',
+				'description' => 'Batch-update Alt Text on multiple attachment IDs for SEO & accessibility.',
+				'capability'  => 'upload_files',
+				'risk_tier'   => 'standard',
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'items' ],
+					'properties' => [
+						'items' => [
+							'type'  => 'array',
+							'items' => [
+								'type'       => 'object',
+								'required'   => [ 'attachment_id', 'alt_text' ],
+								'properties' => [
+									'attachment_id' => [ 'type' => 'integer' ],
+									'alt_text'      => [ 'type' => 'string' ],
+								],
+							],
+						],
+					],
+				],
+				'callback'    => [ $this, 'tool_bulk_audit_alt_text' ],
+			]
+		);
 	}
 
 	/**
@@ -222,6 +273,96 @@ class MediaModule implements ModuleInterface {
 			'id'       => $att_id,
 			'updated'  => true,
 			'alt_text' => (string) get_post_meta( $att_id, '_wp_attachment_image_alt', true ),
+		];
+	}
+
+	/**
+	 * Upload an image from validated Base64 bytes (strictly allows PNG/JPEG/GIF/WebP).
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_upload_media_base64( array $args ) {
+		$raw_b64 = (string) ( $args['data_base64'] ?? '' );
+		if ( false !== strpos( $raw_b64, ',' ) ) {
+			[ , $raw_b64 ] = explode( ',', $raw_b64, 2 );
+		}
+
+		$bytes = base64_decode( $raw_b64, true );
+		if ( ! is_string( $bytes ) || '' === $bytes ) {
+			return new \WP_Error( 'wp_mcp_invalid_base64', __( 'Invalid base64 image data.', 'wp-mcp' ) );
+		}
+
+		$info    = @getimagesizefromstring( $bytes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		$allowed = [
+			'image/png'  => 'png',
+			'image/jpeg' => 'jpg',
+			'image/gif'  => 'gif',
+			'image/webp' => 'webp',
+		];
+
+		if ( ! is_array( $info ) || empty( $info['mime'] ) || ! isset( $allowed[ $info['mime'] ] ) ) {
+			return new \WP_Error( 'wp_mcp_invalid_image_type', __( 'Only validated PNG, JPEG, GIF, or WebP raster images are allowed.', 'wp-mcp' ) );
+		}
+
+		$ext      = $allowed[ $info['mime'] ];
+		$base     = sanitize_file_name( pathinfo( (string) ( $args['filename'] ?? 'image' ), PATHINFO_FILENAME ) ) ?: 'wp-mcp-upload';
+		$filename = $base . '.' . $ext;
+		$upload   = function_exists( 'wp_upload_bits' ) ? wp_upload_bits( $filename, null, $bytes ) : [ 'error' => 'wp_upload_bits unavailable' ];
+
+		if ( ! empty( $upload['error'] ) ) {
+			return new \WP_Error( 'wp_mcp_upload_failed', (string) $upload['error'] );
+		}
+
+		$att_id = wp_insert_attachment(
+			[
+				'post_mime_type' => $info['mime'],
+				'post_title'     => sanitize_text_field( (string) ( $args['title'] ?? $base ) ),
+				'post_status'    => 'inherit',
+			],
+			$upload['file']
+		);
+
+		if ( is_wp_error( $att_id ) ) {
+			return $att_id;
+		}
+
+		if ( ! empty( $args['alt_text'] ) ) {
+			update_post_meta( (int) $att_id, '_wp_attachment_image_alt', sanitize_text_field( (string) $args['alt_text'] ) );
+		}
+
+		return [
+			'id'   => (int) $att_id,
+			'url'  => $upload['url'] ?? '',
+			'mime' => $info['mime'],
+		];
+	}
+
+	/**
+	 * Batch update Alt Text across attachments.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>
+	 */
+	public function tool_bulk_audit_alt_text( array $args ): array {
+		$items   = is_array( $args['items'] ?? null ) ? $args['items'] : [];
+		$updated = [];
+
+		foreach ( $items as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$aid = absint( $row['attachment_id'] ?? 0 );
+			$alt = sanitize_text_field( (string) ( $row['alt_text'] ?? '' ) );
+			if ( $aid > 0 && '' !== $alt && get_post( $aid ) ) {
+				update_post_meta( $aid, '_wp_attachment_image_alt', $alt );
+				$updated[] = $aid;
+			}
+		}
+
+		return [
+			'updated_count' => count( $updated ),
+			'updated_ids'   => $updated,
 		];
 	}
 }

@@ -268,6 +268,72 @@ class WooCommerceModule implements ModuleInterface {
 			]
 		);
 
+		$registry->register_tool(
+			'wp_mcp_woo_list_customers',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'List WooCommerce Customers & LTV',
+				'description' => 'Search store customers and summarize order count and lifetime total spent.',
+				'capability'  => 'manage_woocommerce',
+				'risk_tier'   => 'safe',
+				'inputSchema' => [
+					'type'       => 'object',
+					'properties' => [
+						'search' => [ 'type' => 'string' ],
+						'limit'  => [ 'type' => 'integer', 'default' => 25, 'maximum' => 100 ],
+					],
+				],
+				'callback'    => [ $this, 'tool_list_customers' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_woo_shipping_and_gateways',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Inspect WooCommerce Shipping Zones & Payment Gateways',
+				'description' => 'Inspect configured shipping zones, shipping methods, and enabled payment gateways.',
+				'capability'  => 'manage_woocommerce',
+				'risk_tier'   => 'safe',
+				'inputSchema' => [
+					'type'       => 'object',
+					'properties' => new \stdClass(),
+				],
+				'callback'    => [ $this, 'tool_shipping_and_gateways' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_woo_bulk_update_stock',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Bulk Update Product/Variation Stock (Dry-Run Guarded)',
+				'description' => 'Update stock_quantity across multiple product or variation IDs with mandatory dry_run preview.',
+				'capability'  => 'manage_woocommerce',
+				'risk_tier'   => 'bulk',
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'updates' ],
+					'properties' => [
+						'updates'            => [
+							'type'  => 'array',
+							'items' => [
+								'type'       => 'object',
+								'required'   => [ 'product_id', 'stock_quantity' ],
+								'properties' => [
+									'product_id'     => [ 'type' => 'integer' ],
+									'stock_quantity' => [ 'type' => 'integer' ],
+								],
+							],
+						],
+						'dry_run'            => [ 'type' => 'boolean', 'default' => true ],
+						'confirmation_token' => [ 'type' => 'string' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_bulk_update_stock' ],
+			]
+		);
+
 		$registry->register_resource(
 			'woocommerce://store/schema',
 			[
@@ -791,6 +857,135 @@ class WooCommerceModule implements ModuleInterface {
 			'gross_revenue'      => round( $revenue, 2 ),
 			'orders_by_status'   => $by_status,
 			'out_of_stock_count' => count( $out_of_stock ),
+		];
+	}
+
+	/**
+	 * List WooCommerce customers with order count and total spend.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>
+	 */
+	public function tool_list_customers( array $args ): array {
+		$query = [
+			'role'   => 'customer',
+			'number' => max( 1, min( 100, absint( $args['limit'] ?? 25 ) ) ),
+		];
+		if ( ! empty( $args['search'] ) ) {
+			$query['search'] = '*' . sanitize_text_field( (string) $args['search'] ) . '*';
+		}
+
+		$users = get_users( $query );
+		$out   = [];
+
+		foreach ( $users as $u ) {
+			if ( ! $u instanceof \WP_User ) {
+				continue;
+			}
+			$out[] = [
+				'id'           => (int) $u->ID,
+				'display_name' => $u->display_name,
+				'email'        => $u->user_email,
+				'order_count'  => function_exists( 'wc_get_customer_order_count' ) ? (int) wc_get_customer_order_count( $u->ID ) : 0,
+				'total_spent'  => function_exists( 'wc_get_customer_total_spent' ) ? (string) wc_get_customer_total_spent( $u->ID ) : '0',
+			];
+		}
+
+		return [ 'customers' => $out ];
+	}
+
+	/**
+	 * Inspect shipping zones and payment gateways.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function tool_shipping_and_gateways(): array {
+		$zones_out = [];
+		if ( class_exists( 'WC_Shipping_Zones' ) ) {
+			foreach ( \WC_Shipping_Zones::get_zones() as $zone ) {
+				$methods = [];
+				foreach ( (array) ( $zone['shipping_methods'] ?? [] ) as $m ) {
+					$methods[] = [
+						'id'      => $m->id ?? '',
+						'title'   => $m->title ?? '',
+						'enabled' => ( 'yes' === ( $m->enabled ?? 'no' ) ),
+					];
+				}
+				$zones_out[] = [
+					'id'        => $zone['id'] ?? 0,
+					'zone_name' => $zone['zone_name'] ?? '',
+					'methods'   => $methods,
+				];
+			}
+		}
+
+		$gateways_out = [];
+		if ( function_exists( 'WC' ) && WC() && isset( WC()->payment_gateways ) ) {
+			foreach ( WC()->payment_gateways()->payment_gateways() as $gw ) {
+				$gateways_out[] = [
+					'id'      => $gw->id ?? '',
+					'title'   => $gw->title ?? '',
+					'enabled' => ( 'yes' === ( $gw->enabled ?? 'no' ) ),
+				];
+			}
+		}
+
+		return [
+			'shipping_zones'   => $zones_out,
+			'payment_gateways' => $gateways_out,
+		];
+	}
+
+	/**
+	 * Bulk update stock quantities with two-phase Dry-Run preview.
+	 *
+	 * @param array<string, mixed> $args  Input args.
+	 * @param Guard                $guard Policy guard.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_bulk_update_stock( array $args, Guard $guard ) {
+		$updates = is_array( $args['updates'] ?? null ) ? $args['updates'] : [];
+		$preview = [];
+
+		foreach ( $updates as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$pid = absint( $item['product_id'] ?? 0 );
+			$qty = (int) ( $item['stock_quantity'] ?? 0 );
+			$p   = wc_get_product( $pid );
+			if ( $p ) {
+				$preview[] = [
+					'product_id' => $pid,
+					'name'       => $p->get_name(),
+					'old_stock'  => $p->get_stock_quantity(),
+					'new_stock'  => $qty,
+				];
+			}
+		}
+
+		if ( empty( $preview ) ) {
+			return new \WP_Error( 'wp_mcp_no_matching_products', __( 'No matching products found for stock update.', 'wp-mcp' ) );
+		}
+
+		$gate = $guard->check_two_phase( 'wp_mcp_woo_bulk_update_stock', $args, [ 'changes' => $preview ] );
+		if ( null !== $gate ) {
+			return $gate;
+		}
+
+		foreach ( $preview as $row ) {
+			$p = wc_get_product( $row['product_id'] );
+			if ( $p ) {
+				$p->set_manage_stock( true );
+				$p->set_stock_quantity( (int) $row['new_stock'] );
+				$p->set_stock_status( $row['new_stock'] > 0 ? 'instock' : 'outofstock' );
+				$p->save();
+			}
+		}
+
+		return [
+			'updated_count' => count( $preview ),
+			'changes'       => $preview,
 		];
 	}
 

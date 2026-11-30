@@ -251,7 +251,18 @@ class WpMcp_Stub_Wpdb {
 		return $query;
 	}
 
-	public function query( string $sql ): bool {
+	public function query( string $sql ) {
+		if ( false !== strpos( $sql, 'DELETE FROM' ) && false !== strpos( $sql, 'wp_mcp_audit_logs' ) && preg_match( "/created_at < '([^']+)'/", $sql, $m ) ) {
+			$cutoff = strtotime( $m[1] );
+			$count  = 0;
+			foreach ( WpMcp_Test_State::$audit_logs as $id => $row ) {
+				if ( strtotime( (string) $row['created_at'] ) < $cutoff ) {
+					unset( WpMcp_Test_State::$audit_logs[ $id ] );
+					++$count;
+				}
+			}
+			return $count;
+		}
 		return true;
 	}
 
@@ -309,6 +320,12 @@ class WpMcp_Stub_Wpdb {
 	}
 
 	public function get_results( string $sql, string $output = ARRAY_A ): array {
+		if ( 0 === stripos( trim( $sql ), 'SHOW TABLE STATUS' ) ) {
+			return [
+				[ 'Name' => 'wp_posts', 'Rows' => 42, 'Data_length' => 16384, 'Index_length' => 4096 ],
+				[ 'Name' => 'wp_mcp_audit_logs', 'Rows' => count( WpMcp_Test_State::$audit_logs ), 'Data_length' => 8192, 'Index_length' => 2048 ],
+			];
+		}
 		if ( false !== strpos( $sql, 'wp_mcp_tokens' ) ) {
 			return array_reverse( array_values( WpMcp_Test_State::$tokens ) );
 		}
@@ -358,7 +375,7 @@ function esc_attr( string $text ): string { return htmlspecialchars( $text, ENT_
 function admin_url( string $path = '' ): string { return 'https://example.com/wp-admin/' . ltrim( $path, '/' ); }
 function absint( $n ): int { return abs( (int) $n ); }
 function wp_json_encode( $data, int $options = 0 ) { return json_encode( $data, $options ); }
-function wp_parse_url( string $url ) { return parse_url( $url ); }
+function wp_parse_url( string $url, int $component = -1 ) { return parse_url( $url, $component ); }
 function wp_generate_uuid4(): string { return sprintf( '%04x%04x-%04x-%04x-%04x-%04x%04x%04x', mt_rand(0,0xffff), mt_rand(0,0xffff), mt_rand(0,0xffff), mt_rand(0,0x0fff)|0x4000, mt_rand(0,0x3fff)|0x8000, mt_rand(0,0xffff), mt_rand(0,0xffff), mt_rand(0,0xffff) ); }
 function wp_generate_password( int $len = 12 ): string { return bin2hex( random_bytes( max( 1, intdiv( $len, 2 ) ) ) ); }
 function maybe_unserialize( $data ) { return ( is_string( $data ) && @unserialize( $data ) !== false ) ? unserialize( $data ) : $data; }
@@ -437,7 +454,16 @@ function get_bloginfo( string $show = '' ): string {
 function home_url( string $path = '' ): string { return 'https://example.com' . $path; }
 function site_url( string $path = '' ): string { return 'https://example.com' . $path; }
 function rest_url( string $path = '' ): string { return 'https://example.com/wp-json/' . ltrim( $path, '/' ); }
-function add_query_arg( $k, $v, string $url ): string { return $url . '?' . urlencode( (string) $k ) . '=' . urlencode( (string) $v ); }
+function add_query_arg( $k, $v = '', ?string $url = null ): string {
+	if ( is_array( $k ) ) {
+		$target = (string) $v;
+		$sep    = false === strpos( $target, '?' ) ? '?' : '&';
+		return $target . $sep . http_build_query( $k );
+	}
+	$target = (string) $url;
+	$sep    = false === strpos( $target, '?' ) ? '?' : '&';
+	return $target . $sep . urlencode( (string) $k ) . '=' . urlencode( (string) $v );
+}
 function register_rest_route( string $ns, string $route, array $args ): void {}
 
 function get_post( $id, string $output = 'OBJECT' ) {
@@ -658,6 +684,56 @@ function pll_get_post_translations( int $pid ): array { return (array) get_post_
 function pll_set_post_language( int $pid, string $lang ): void { update_post_meta( $pid, '_pll_lang', $lang ); }
 function pll_save_post_translations( array $map ): void {
 	foreach ( $map as $pid ) { update_post_meta( (int) $pid, '_pll_map', $map ); }
+}
+
+// New Add-ons, Media, Multisite, and WooCommerce Extended Stubs.
+define( 'WP_ROCKET_VERSION', '3.17.1' );
+function rocket_clean_domain(): void {}
+function rocket_clean_post( int $pid ): void {}
+function run_rocket_sitemap_preload(): void {}
+
+class GFAPI {
+	public static function get_forms(): array { return [ [ 'id' => 1, 'title' => 'Lead Form', 'is_active' => true ] ]; }
+	public static function get_form( int $id ) { return 1 === $id ? [ 'id' => 1, 'title' => 'Lead Form', 'fields' => [] ] : false; }
+	public static function get_entries( int $id ): array { return [ [ 'id' => 10, '1' => 'Alice' ] ]; }
+}
+
+define( 'ICL_SITEPRESS_VERSION', '4.6.13' );
+define( 'TUTOR_VERSION', '2.7.5' );
+define( 'WOODMART_CORE_VERSION', '1.0.44' );
+
+function sanitize_file_name( string $name ): string { return preg_replace( '/[^a-zA-Z0-9\._\-]/', '', $name ); }
+function wp_upload_bits( string $name, $dep, string $bits ): array {
+	return [ 'file' => WP_CONTENT_DIR . '/uploads/' . $name, 'url' => 'https://example.com/wp-content/uploads/' . $name, 'error' => false ];
+}
+function wp_insert_attachment( array $args, string $file ): int {
+	return (int) wp_insert_post( array_merge( $args, [ 'post_type' => 'attachment', 'post_status' => 'inherit' ] ) );
+}
+function wp_get_sidebars_widgets(): array { return [ 'sidebar-1' => [ 'search-2', 'recent-posts-2' ] ]; }
+function is_multisite(): bool { return true; }
+function get_sites( array $args = [] ): array { return [ (object) [ 'blog_id' => 1, 'domain' => 'example.com', 'path' => '/', 'public' => 1 ] ]; }
+function get_blog_details( int $id ) { return 1 === $id ? (object) [ 'blog_id' => 1 ] : false; }
+function switch_to_blog( int $id ): void {}
+function restore_current_blog(): void {}
+function wc_get_customer_order_count( int $uid ): int { return 3; }
+function wc_get_customer_total_spent( int $uid ): string { return '249.50'; }
+class WC_Shipping_Zones {
+	public static function get_zones(): array {
+		return [ [ 'id' => 1, 'zone_name' => 'Domestic', 'shipping_methods' => [ (object) [ 'id' => 'flat_rate', 'title' => 'Flat Rate', 'enabled' => 'yes' ] ] ] ];
+	}
+}
+function WC() {
+	return new class {
+		public $payment_gateways;
+		public function __construct() {
+			$this->payment_gateways = new class {
+				public function payment_gateways(): array {
+					return [ (object) [ 'id' => 'bacs', 'title' => 'Bank Transfer', 'enabled' => 'yes' ] ];
+				}
+			};
+		}
+		public function payment_gateways() { return $this->payment_gateways; }
+	};
 }
 
 require_once dirname( __DIR__ ) . '/wp-mcp.php';

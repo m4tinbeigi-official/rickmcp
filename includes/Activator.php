@@ -28,6 +28,9 @@ class Activator {
 		self::create_tables();
 		self::seed_defaults();
 		( new Addons\AddonManager() )->seed_bundled_addons();
+		if ( function_exists( 'wp_next_scheduled' ) && function_exists( 'wp_schedule_event' ) && ! wp_next_scheduled( 'wp_mcp_cleanup_audit_logs' ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'wp_mcp_cleanup_audit_logs' );
+		}
 		update_option( 'wp_mcp_db_version', self::DB_VERSION );
 	}
 
@@ -35,7 +38,9 @@ class Activator {
 	 * Run cleanup on deactivation (preserves tokens and audit history).
 	 */
 	public static function deactivate(): void {
-		// Nothing destructive on deactivation; kill switch & logs stay intact.
+		if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
+			wp_clear_scheduled_hook( 'wp_mcp_cleanup_audit_logs' );
+		}
 	}
 
 	/**
@@ -56,6 +61,7 @@ class Activator {
 				'seo'         => true,
 				'discovery'   => true,
 				'addons'      => true,
+				'multisite'   => false,
 				'users'       => false,
 				'system'      => false,
 				'plugins'     => false,

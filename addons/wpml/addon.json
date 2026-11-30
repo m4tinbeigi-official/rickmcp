@@ -1,0 +1,16 @@
+{
+  "slug": "wpml",
+  "name": "WPML Multilingual",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Multilingual",
+  "target_plugin": "WPML",
+  "target_plugin_file": "sitepress-multilingual-cms/sitepress.php",
+  "description": "Inspect active WPML languages and retrieve translation mappings for posts, pages, and WooCommerce products.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\Wpml\\Addon",
+  "tools": [
+    "wp_mcp_wpml_list_languages",
+    "wp_mcp_wpml_get_post_translations"
+  ]
+}

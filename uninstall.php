@@ -28,3 +28,4 @@ delete_option( 'wp_mcp_kill_switch' );
 delete_option( 'wp_mcp_db_version' );
 delete_option( 'wp_mcp_addons_state' );
 delete_option( 'wp_mcp_addons_seeded' );
+delete_option( 'wp_mcp_addons_seeded_slugs' );

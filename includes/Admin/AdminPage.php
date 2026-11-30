@@ -1,6 +1,6 @@
 <?php
 /**
- * WordPress Admin Dashboard page and asset loader.
+ * WordPress Admin Dashboard page, asset loader, and full i18n localization.
  *
  * @package WpMcp\Admin
  */
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Registers the native WordPress Admin UI screen, localized config, and plugin row links.
+ * Registers the native WordPress Admin UI screen, localized UI strings, and plugin row links.
  */
 class AdminPage {
 
@@ -141,8 +141,50 @@ class AdminPage {
 					'instagram' => self::SOCIAL_INSTAGRAM,
 					'linkedin'  => self::SOCIAL_LINKEDIN,
 				],
+				'i18n'     => self::get_i18n_strings(),
 			]
 		);
+	}
+
+	/**
+	 * Translatable UI string dictionary consumed by assets/js/admin.js.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function get_i18n_strings(): array {
+		return [
+			'tabConnect'          => __( 'Quick Connect', 'wp-mcp' ),
+			'tabGuide'            => __( 'User Guide', 'wp-mcp' ),
+			'tabAddons'           => __( 'Plugin Add-ons', 'wp-mcp' ),
+			'tabModules'          => __( 'Modules & Tools', 'wp-mcp' ),
+			'tabAudit'            => __( 'Audit Log & Rollback', 'wp-mcp' ),
+			'tabPlayground'       => __( 'Playground', 'wp-mcp' ),
+			'tabSettings'         => __( 'Security Settings', 'wp-mcp' ),
+			'tabAbout'            => __( 'About Author', 'wp-mcp' ),
+			'killSwitchEngage'    => __( 'Emergency Kill Switch', 'wp-mcp' ),
+			'killSwitchResume'    => __( 'Resume AI Connections', 'wp-mcp' ),
+			'killSwitchActiveMsg' => __( 'Emergency Kill Switch is ACTIVE: All incoming MCP requests are suspended (HTTP 503).', 'wp-mcp' ),
+			'serverStatus'        => __( 'Server Status', 'wp-mcp' ),
+			'usageAnalytics'      => __( 'Usage Analytics', 'wp-mcp' ),
+			'aboutAuthor'         => __( 'About the Author', 'wp-mcp' ),
+			'generateToken'       => __( 'Generate Token', 'wp-mcp' ),
+			'issuedTokens'        => __( 'Issued Tokens', 'wp-mcp' ),
+			'saveChanges'         => __( 'Save Changes', 'wp-mcp' ),
+			'saveSettings'        => __( 'Save Settings', 'wp-mcp' ),
+			'runTool'             => __( 'Run Tool', 'wp-mcp' ),
+			'rollback'            => __( 'Rollback', 'wp-mcp' ),
+			'restored'            => __( 'Restored', 'wp-mcp' ),
+			'activate'            => __( 'Activate', 'wp-mcp' ),
+			'deactivate'          => __( 'Deactivate', 'wp-mcp' ),
+			'deleteAddon'         => __( 'Delete Add-on', 'wp-mcp' ),
+			'installNow'          => __( 'Install Now', 'wp-mcp' ),
+			'copied'              => __( 'Copied to clipboard.', 'wp-mcp' ),
+			'totalCalls'          => __( 'Total Calls', 'wp-mcp' ),
+			'successCalls'        => __( 'Successful', 'wp-mcp' ),
+			'deniedCalls'         => __( 'Blocked / Denied', 'wp-mcp' ),
+			'rollbacksCount'      => __( 'Rollbacks', 'wp-mcp' ),
+			'topTools'            => __( 'Top Tools', 'wp-mcp' ),
+		];
 	}
 
 	/**

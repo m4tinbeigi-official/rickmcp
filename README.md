@@ -121,7 +121,8 @@ Every module can be toggled independently in **WP-MCP → Modules & Risk Matrix*
 | **WooCommerce Suite** | Simple & variable products, stock control, bulk price Dry-Run, orders, notes, refunds, coupons, analytics | ✅ Enabled *(auto-detected)* |
 | **SEO & Custom Fields** | Read/write Yoast SEO, Rank Math, AIOSEO, and ACF / custom post meta fields | ✅ Enabled |
 | **Universal Discovery** | Inspect registered CPTs, Taxonomies, Gutenberg Block Registry, and dynamic `WP_REST_Server` schemas | ✅ Enabled |
-| **Plugin Add-ons Engine** | Independent, installable/removable adapters for Elementor, ACF, Contact Form 7, WPForms, Redirection, LiteSpeed Cache & Polylang | ✅ Enabled |
+| **Plugin Add-ons Engine** | Independent, installable/removable adapters for 12 popular plugins (Elementor, ACF, CF7, WPForms, Redirection, LiteSpeed, Polylang, WP Rocket, Gravity Forms, WPML, Tutor LMS, WoodMart) | ✅ Enabled |
+| **Multisite Network** | List network sites and inspect cross-site summaries via `switch_to_blog` | 🔒 Opt-In |
 | **Users & Roles** | Search/list users, update safe profile fields, guarded role updates (escalation lock) | 🔒 Opt-In |
 | **System & Diagnostics** | Allowlisted core options, permalinks, WP-Cron management, Site Health, redacted `debug.log` tail | 🔒 Opt-In |
 | **Plugins & Extensions** | Inspect installed plugins, activate/deactivate safely (never self-lockout), install official WordPress.org slugs | 🔒 Opt-In |
@@ -143,7 +144,7 @@ Read the complete security architecture in [SECURITY.md](./SECURITY.md).
 
 ## 🧩 Installable Famous-Plugin Add-ons
 
-WP-MCP ships with **7 independent, modular plugin add-ons** pre-installed and active by default under **WP-MCP → Plugin Add-ons**. Each add-on can be **Activated, Deactivated, Uninstalled (Deleted), or Re-installed** independently—or you can upload custom `.zip` add-on packages:
+WP-MCP ships with **12 independent, modular plugin add-ons** pre-installed and active by default under **WP-MCP → Plugin Add-ons**. Each add-on can be **Activated, Deactivated, Uninstalled (Deleted), or Re-installed** independently—or you can upload custom `.zip` add-on packages:
 
 | Add-on Slug | Target WordPress Plugin | AI Capabilities Unlocked |
 |---|---|---|
@@ -154,6 +155,19 @@ WP-MCP ships with **7 independent, modular plugin add-ons** pre-installed and ac
 | `redirection` | **Redirection** | List 301/302/307 redirect rules, add new redirects, guarded delete |
 | `litespeed-cache` | **LiteSpeed Cache** | Purge all/post/URL cache and inspect caching status |
 | `polylang` | **Polylang** | List site languages, inspect & link multilingual translations |
+| `wp-rocket` | **WP Rocket** | Clear domain/post cache, trigger sitemap preload, inspect optimization status |
+| `gravity-forms` | **Gravity Forms** | List forms, read form field schemas, retrieve recent submissions via `GFAPI` |
+| `wpml` | **WPML** | List active languages and inspect TRID translation mappings |
+| `tutor-lms` | **Tutor LMS** | List courses, inspect curriculum topics, and check student enrollments |
+| `woodmart-theme` | **WoodMart Theme** | Read & safely update non-script WoodMart theme options with snapshot rollback |
+
+---
+
+## 🔐 OAuth 2.1 + PKCE & WP-CLI Support
+
+- **OAuth 2.1 + PKCE (`S256`):** Exposes `/.well-known/oauth-authorization-server`, RFC 7591 Dynamic Client Registration (`/wp-json/wp-mcp/v1/oauth/register`), consent endpoint, and token exchange for ChatGPT Connectors & Claude Web Integrations.
+- **WP-CLI (`wp mcp ...`):** Manage tokens, emergency kill switch, add-ons, and audit cleanup directly from SSH/terminal (`wp mcp status`, `wp mcp token create`, `wp mcp kill-switch on`, `wp mcp addons list`, `wp mcp cleanup-logs`).
+- **Full Localization:** Includes `languages/wp-mcp.pot` and compiled Persian `languages/wp-mcp-fa_IR.mo` + bilingual interactive **User Guide**.
 
 ---
 

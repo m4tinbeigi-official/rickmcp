@@ -321,7 +321,7 @@ assert_true( is_wp_error( $rl_3 ) && 'wp_mcp_rate_limited' === $rl_3->get_error_
 echo "\n7. Modular Famous-Plugin Add-ons Lifecycle & Execution\n";
 $addon_mgr = $plugin->get_addon_manager();
 $addons    = $addon_mgr->list_addons();
-assert_same( 7, count( $addons ), 'All 7 famous-plugin add-ons discovered and seeded by default' );
+assert_same( 12, count( $addons ), 'All 12 famous-plugin add-ons discovered and seeded by default' );
 
 $el_addon = null;
 foreach ( $addons as $a ) {
@@ -457,6 +457,117 @@ assert_true( false !== strpos( $meta_blob, 'https://ricksanchez.ir' ), 'Plugin r
 assert_true( false !== strpos( $meta_blob, 'https://x.com/m4tinbeigi' ), 'Plugin row meta links to X profile' );
 assert_true( false !== strpos( $meta_blob, 'https://instagram.com/m4tinbeigi' ), 'Plugin row meta links to Instagram profile' );
 assert_true( false !== strpos( $meta_blob, 'https://linkedin.com/in/matinbeigi' ), 'Plugin row meta links to LinkedIn profile' );
+
+// --- 9. OAuth 2.1 + PKCE, Usage Analytics, Retention Cron, Multisite, FSE, Base64 Media & 12 Add-ons ---
+echo "\n9. OAuth 2.1 + PKCE, Extended Modules, i18n, and All 12 Add-ons\n";
+
+// All 12 add-ons seeded.
+assert_same( 12, count( $addon_mgr->list_addons() ), 'All 12 famous-plugin add-ons discovered and seeded' );
+assert_true( in_array( 'wp_mcp_wprocket_purge', $addon_tool_names, true ), 'WP Rocket add-on registered' );
+assert_true( in_array( 'wp_mcp_gf_list_forms', $addon_tool_names, true ), 'Gravity Forms add-on registered' );
+assert_true( in_array( 'wp_mcp_wpml_list_languages', $addon_tool_names, true ), 'WPML add-on registered' );
+assert_true( in_array( 'wp_mcp_tutor_list_courses', $addon_tool_names, true ), 'Tutor LMS add-on registered' );
+assert_true( in_array( 'wp_mcp_woodmart_update_option', $addon_tool_names, true ), 'WoodMart Theme add-on registered' );
+
+// WoodMart option update + Rollback.
+update_option( 'xts-woodmart-options', [ 'promo_bar' => '0' ] );
+$wm_upd = $server->handle_payload(
+	[
+		'jsonrpc' => '2.0',
+		'id'      => 19,
+		'method'  => 'tools/call',
+		'params'  => [ 'name' => 'wp_mcp_woodmart_update_option', 'arguments' => [ 'key' => 'promo_bar', 'value' => '1' ] ],
+	],
+	$ctx_admin
+);
+assert_same( '1', get_option( 'xts-woodmart-options' )['promo_bar'] ?? '', 'WoodMart theme option updated via MCP' );
+$wm_logs = $plugin->get_audit_logger()->get_logs( 1 );
+$plugin->get_audit_logger()->rollback_log( $wm_logs[0]['id'] );
+assert_same( '0', get_option( 'xts-woodmart-options' )['promo_bar'] ?? '', 'WoodMart option rolled back cleanly' );
+
+// OAuth 2.1 + PKCE end-to-end flow.
+$oauth = $plugin->get_oauth_server();
+$reg_req = new WP_REST_Request( 'POST', '/wp-mcp/v1/oauth/register' );
+$reg_req->set_body( json_encode( [ 'client_name' => 'ChatGPT Test', 'redirect_uris' => [ 'https://chatgpt.com/callback' ] ] ) );
+$reg_res = $oauth->handle_register( $reg_req );
+$client_id = $reg_res->get_data()['client_id'] ?? '';
+assert_true( '' !== $client_id, 'OAuth 2.1 dynamic client registration succeeded' );
+
+$verifier  = 'pkce_secret_verifier_value_1234567890';
+$challenge = rtrim( strtr( base64_encode( hash( 'sha256', $verifier, true ) ), '+/', '-_' ), '=' );
+wp_set_current_user( 1 );
+
+$auth_req = new WP_REST_Request( 'POST', '/wp-mcp/v1/oauth/authorize' );
+$auth_req->set_param( 'client_id', $client_id );
+$auth_req->set_param( 'redirect_uri', 'https://chatgpt.com/callback' );
+$auth_req->set_param( 'code_challenge', $challenge );
+$auth_req->set_param( 'code_challenge_method', 'S256' );
+$auth_req->set_param( 'approve', '1' );
+$auth_res = $oauth->handle_authorize( $auth_req );
+$auth_code = $auth_res->get_data()['code'] ?? '';
+assert_true( '' !== $auth_code, 'OAuth 2.1 PKCE authorization code issued' );
+
+$tok_req = new WP_REST_Request( 'POST', '/wp-mcp/v1/oauth/token' );
+$tok_req->set_body( json_encode( [
+	'grant_type'    => 'authorization_code',
+	'code'          => $auth_code,
+	'redirect_uri'  => 'https://chatgpt.com/callback',
+	'client_id'     => $client_id,
+	'code_verifier' => $verifier,
+] ) );
+$tok_res = $oauth->handle_token( $tok_req );
+$oauth_bearer = $tok_res->get_data()['access_token'] ?? '';
+assert_true( 0 === strpos( $oauth_bearer, 'wpmcp_live_' ), 'OAuth 2.1 PKCE exchange minted scoped MCP Bearer token' );
+
+// Extended WooCommerce (customers, shipping/gateways, bulk stock dry-run).
+$cust_call = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 20, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_woo_list_customers', 'arguments' => [] ] ], $ctx_admin );
+$cust_json = json_decode( $cust_call['result']['content'][0]['text'], true );
+assert_true( isset( $cust_json['customers'] ), 'WooCommerce list customers succeeded' );
+
+$ship_call = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 21, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_woo_shipping_and_gateways', 'arguments' => [] ] ], $ctx_admin );
+$ship_json = json_decode( $ship_call['result']['content'][0]['text'], true );
+assert_same( 'Domestic', $ship_json['shipping_zones'][0]['zone_name'] ?? '', 'WooCommerce shipping zones inspected' );
+assert_same( 'bacs', $ship_json['payment_gateways'][0]['id'] ?? '', 'WooCommerce payment gateways inspected' );
+
+// Media Base64 validation (1x1 transparent PNG succeeds, fake PHP payload fails).
+$tiny_png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+$b64_ok = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 22, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_upload_media_base64', 'arguments' => [ 'filename' => 'pixel.png', 'data_base64' => $tiny_png ] ] ], $ctx_admin );
+assert_true( empty( $b64_ok['result']['isError'] ), 'Valid PNG base64 upload succeeded' );
+$b64_bad = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 23, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_upload_media_base64', 'arguments' => [ 'filename' => 'shell.php', 'data_base64' => base64_encode( '<?php phpinfo(); ?>' ) ] ] ], $ctx_admin );
+assert_true( ! empty( $b64_bad['result']['isError'] ), 'Non-image PHP payload rejected by Base64 upload guard' );
+
+// System DB Inspect + CSV Export + Audit Retention Cleanup + Usage Stats + Multisite.
+$s_en = Plugin::get_settings();
+$s_en['enabled_modules']['system'] = true;
+$s_en['enabled_modules']['multisite'] = true;
+update_option( 'wp_mcp_settings', $s_en );
+$plugin->boot_registry();
+
+$db_call = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 24, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_db_inspect', 'arguments' => [] ] ], $ctx_admin );
+$db_json = json_decode( $db_call['result']['content'][0]['text'], true );
+assert_true( count( $db_json['tables'] ?? [] ) >= 2, 'System DB inspect returned table metadata' );
+
+$csv_call = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 25, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_export_data', 'arguments' => [ 'format' => 'csv' ] ] ], $ctx_admin );
+$csv_json = json_decode( $csv_call['result']['content'][0]['text'], true );
+assert_true( false !== strpos( $csv_json['csv'] ?? '', 'id,title,status,slug,date' ), 'System CSV export produced formatted header' );
+
+$ms_call = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 26, 'method' => 'tools/call', 'params' => [ 'name' => 'wp_mcp_network_site_summary', 'arguments' => [ 'blog_id' => 1 ] ] ], $ctx_admin );
+$ms_json = json_decode( $ms_call['result']['content'][0]['text'], true );
+assert_same( 1, $ms_json['blog_id'] ?? 0, 'Multisite sub-site summary succeeded' );
+
+// Retention cleanup deletes logs older than cutoff.
+$old_id = $plugin->get_audit_logger()->log( [ 'tool_name' => 'old_test', 'module' => 'core' ] );
+WpMcp_Test_State::$audit_logs[ $old_id ]['created_at'] = gmdate( 'Y-m-d H:i:s', time() - ( 120 * DAY_IN_SECONDS ) );
+$purged_count = $plugin->get_audit_logger()->cleanup_expired_logs( 90 );
+assert_same( 1, $purged_count, 'Audit retention cleanup removed expired log older than 90 days' );
+
+$usage = $plugin->get_audit_logger()->get_usage_stats();
+assert_true( ( $usage['total_calls'] ?? 0 ) > 0 && ! empty( $usage['top_tools'] ), 'Usage analytics computed total calls and top tools' );
+
+// Localization & WP.org Assets verification.
+assert_true( file_exists( dirname( __DIR__ ) . '/languages/wp-mcp-fa_IR.mo' ), 'Compiled Persian .mo translation file exists' );
+assert_true( ! empty( \WpMcp\Admin\AdminPage::get_i18n_strings()['tabGuide'] ), 'AdminPage exports full i18n dictionary' );
+assert_true( file_exists( dirname( __DIR__ ) . '/wordpress-org-assets/icon-256x256.png' ) && file_exists( dirname( __DIR__ ) . '/wordpress-org-assets/banner-1544x500.png' ), 'WordPress.org icon and banner assets exist' );
 
 echo "\n========================================\n";
 echo "Results: {$passed} passed, {$failed} failed.\n";

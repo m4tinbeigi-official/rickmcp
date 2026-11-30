@@ -1,0 +1,17 @@
+{
+  "slug": "gravity-forms",
+  "name": "Gravity Forms",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Forms",
+  "target_plugin": "Gravity Forms",
+  "target_plugin_file": "gravityforms/gravityforms.php",
+  "description": "List Gravity Forms, inspect form field schemas, and summarize recent form entries via GFAPI.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\GravityForms\\Addon",
+  "tools": [
+    "wp_mcp_gf_list_forms",
+    "wp_mcp_gf_get_form",
+    "wp_mcp_gf_list_entries"
+  ]
+}

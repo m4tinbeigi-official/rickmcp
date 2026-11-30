@@ -11,6 +11,7 @@ use WpMcp\Addons\AddonManager;
 use WpMcp\Admin\AdminPage;
 use WpMcp\Audit\AuditLogger;
 use WpMcp\Audit\SnapshotManager;
+use WpMcp\Cli\Commands;
 use WpMcp\Mcp\Registry;
 use WpMcp\Mcp\RestController;
 use WpMcp\Mcp\Server;
@@ -18,6 +19,7 @@ use WpMcp\Modules\ContentModule;
 use WpMcp\Modules\DiscoveryModule;
 use WpMcp\Modules\MediaModule;
 use WpMcp\Modules\ModuleInterface;
+use WpMcp\Modules\MultisiteModule;
 use WpMcp\Modules\NavigationModule;
 use WpMcp\Modules\PluginsModule;
 use WpMcp\Modules\SeoModule;
@@ -27,6 +29,7 @@ use WpMcp\Modules\WooCommerceModule;
 use WpMcp\Security\Authenticator;
 use WpMcp\Security\ConfirmationManager;
 use WpMcp\Security\Guard;
+use WpMcp\Security\OAuthServer;
 use WpMcp\Security\RateLimiter;
 use WpMcp\Security\TokenManager;
 
@@ -60,6 +63,7 @@ final class Plugin {
 	private Guard $guard;
 	private Registry $registry;
 	private AddonManager $addon_manager;
+	private OAuthServer $oauth_server;
 	private Server $server;
 	private RestController $rest_controller;
 	private AdminPage $admin_page;
@@ -107,6 +111,7 @@ final class Plugin {
 		$this->guard                = new Guard( $this->confirmation_manager );
 		$this->registry             = new Registry();
 		$this->addon_manager        = new AddonManager();
+		$this->oauth_server         = new OAuthServer( $this->token_manager );
 
 		$this->server = new Server(
 			$this->registry,
@@ -133,8 +138,15 @@ final class Plugin {
 
 		$this->register_default_modules();
 
+		$this->oauth_server->register_hooks();
+
 		add_action( 'rest_api_init', [ $this->rest_controller, 'register_routes' ] );
 		add_action( 'init', [ $this, 'boot_registry' ], 99 );
+		add_action( 'wp_mcp_cleanup_audit_logs', [ $this->audit_logger, 'cleanup_expired_logs' ] );
+
+		if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( '\\WP_CLI' ) ) {
+			\WP_CLI::add_command( 'mcp', Commands::class );
+		}
 
 		if ( is_admin() ) {
 			$this->admin_page->register_hooks();
@@ -192,6 +204,7 @@ final class Plugin {
 			new SystemModule(),
 			new PluginsModule(),
 			new DiscoveryModule(),
+			new MultisiteModule(),
 		];
 
 		/**
@@ -278,5 +291,9 @@ final class Plugin {
 
 	public function get_addon_manager(): AddonManager {
 		return $this->addon_manager;
+	}
+
+	public function get_oauth_server(): OAuthServer {
+		return $this->oauth_server;
 	}
 }

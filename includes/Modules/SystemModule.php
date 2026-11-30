@@ -126,6 +126,63 @@ class SystemModule implements ModuleInterface {
 			]
 		);
 
+		$registry->register_tool(
+			'wp_mcp_db_inspect',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Inspect WordPress Database Tables & Transients',
+				'description' => 'Read-only inspection of WordPress database table sizes, row counts, and expired transient count.',
+				'capability'  => 'manage_options',
+				'risk_tier'   => 'safe',
+				'inputSchema' => [
+					'type'       => 'object',
+					'properties' => new \stdClass(),
+				],
+				'callback'    => [ $this, 'tool_db_inspect' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_db_cleanup',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Clean Up Expired Transients & Revisions (Dry-Run Guarded)',
+				'description' => 'Safely delete expired transients and optionally old post revisions with dry_run preview.',
+				'capability'  => 'manage_options',
+				'risk_tier'   => 'critical',
+				'inputSchema' => [
+					'type'       => 'object',
+					'properties' => [
+						'clean_transients'   => [ 'type' => 'boolean', 'default' => true ],
+						'clean_revisions'    => [ 'type' => 'boolean', 'default' => false ],
+						'dry_run'            => [ 'type' => 'boolean', 'default' => true ],
+						'confirmation_token' => [ 'type' => 'string' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_db_cleanup' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_export_data',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Export Posts or Products (JSON / CSV)',
+				'description' => 'Export structured JSON or CSV snapshot of posts, pages, or products.',
+				'capability'  => 'export',
+				'risk_tier'   => 'safe',
+				'inputSchema' => [
+					'type'       => 'object',
+					'properties' => [
+						'post_type' => [ 'type' => 'string', 'default' => 'post' ],
+						'format'    => [ 'type' => 'string', 'enum' => [ 'json', 'csv' ], 'default' => 'json' ],
+						'limit'     => [ 'type' => 'integer', 'default' => 50, 'maximum' => 200 ],
+					],
+				],
+				'callback'    => [ $this, 'tool_export_data' ],
+			]
+		);
+
 		$registry->register_resource(
 			'wordpress://diagnostics/debug-log',
 			[
@@ -316,6 +373,149 @@ class SystemModule implements ModuleInterface {
 			'exists' => true,
 			'count'  => count( $safe ),
 			'lines'  => $safe,
+		];
+	}
+
+	/**
+	 * Read-only inspection of database table sizes and expired transients.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function tool_db_inspect(): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$tables = $wpdb->get_results( 'SHOW TABLE STATUS', ARRAY_A );
+		$out    = [];
+
+		if ( is_array( $tables ) ) {
+			foreach ( $tables as $t ) {
+				$out[] = [
+					'name'      => $t['Name'] ?? '',
+					'rows'      => (int) ( $t['Rows'] ?? 0 ),
+					'size_kb'   => round( ( (int) ( $t['Data_length'] ?? 0 ) + (int) ( $t['Index_length'] ?? 0 ) ) / 1024, 2 ),
+				];
+			}
+		}
+
+		return [
+			'table_prefix' => $wpdb->prefix,
+			'tables'       => $out,
+		];
+	}
+
+	/**
+	 * Safely clean expired transients and optional post revisions with Dry-Run.
+	 *
+	 * @param array<string, mixed> $args  Input args.
+	 * @param Guard                $guard Policy guard.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_db_cleanup( array $args, Guard $guard ) {
+		global $wpdb;
+
+		$clean_transients = ! array_key_exists( 'clean_transients', $args ) || ! empty( $args['clean_transients'] );
+		$clean_revisions  = ! empty( $args['clean_revisions'] );
+
+		$gate = $guard->check_two_phase(
+			'wp_mcp_db_cleanup',
+			$args,
+			[
+				'clean_transients' => $clean_transients,
+				'clean_revisions'  => $clean_revisions,
+			]
+		);
+		if ( null !== $gate ) {
+			return $gate;
+		}
+
+		$deleted_transients = 0;
+		$deleted_revisions  = 0;
+
+		if ( $clean_transients && isset( $wpdb->options ) ) {
+			$now = time();
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$res = $wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM `{$wpdb->options}` WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d",
+					$wpdb->esc_like( '_transient_timeout_' ) . '%',
+					$now
+				)
+			);
+			$deleted_transients = is_int( $res ) ? $res : 0;
+		}
+
+		if ( $clean_revisions && isset( $wpdb->posts ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$res = $wpdb->query(
+				$wpdb->prepare( "DELETE FROM `{$wpdb->posts}` WHERE post_type = %s", 'revision' )
+			);
+			$deleted_revisions = is_int( $res ) ? $res : 0;
+		}
+
+		return [
+			'cleaned'            => true,
+			'deleted_transients' => $deleted_transients,
+			'deleted_revisions'  => $deleted_revisions,
+		];
+	}
+
+	/**
+	 * Export posts or products cleanly in JSON or CSV format.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>
+	 */
+	public function tool_export_data( array $args ): array {
+		$pt     = sanitize_key( (string) ( $args['post_type'] ?? 'post' ) );
+		$format = sanitize_key( (string) ( $args['format'] ?? 'json' ) );
+		$limit  = max( 1, min( 200, absint( $args['limit'] ?? 50 ) ) );
+
+		$query = new \WP_Query(
+			[
+				'post_type'      => $pt,
+				'post_status'    => 'any',
+				'posts_per_page' => $limit,
+			]
+		);
+
+		$rows = [];
+		foreach ( $query->posts as $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+			$rows[] = [
+				'id'     => (int) $post->ID,
+				'title'  => $post->post_title,
+				'status' => $post->post_status,
+				'slug'   => $post->post_name,
+				'date'   => $post->post_date_gmt,
+			];
+		}
+
+		if ( 'csv' === $format ) {
+			$lines = [ 'id,title,status,slug,date' ];
+			foreach ( $rows as $r ) {
+				$lines[] = sprintf(
+					'%d,"%s","%s","%s","%s"',
+					$r['id'],
+					str_replace( '"', '""', $r['title'] ),
+					$r['status'],
+					$r['slug'],
+					$r['date']
+				);
+			}
+			return [
+				'format' => 'csv',
+				'count'  => count( $rows ),
+				'csv'    => implode( "\n", $lines ),
+			];
+		}
+
+		return [
+			'format' => 'json',
+			'count'  => count( $rows ),
+			'rows'   => $rows,
 		];
 	}
 }

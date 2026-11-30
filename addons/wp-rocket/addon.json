@@ -1,0 +1,17 @@
+{
+  "slug": "wp-rocket",
+  "name": "WP Rocket",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "Performance & Cache",
+  "target_plugin": "WP Rocket",
+  "target_plugin_file": "wp-rocket/wp-rocket.php",
+  "description": "Clear WP Rocket full domain cache, individual post cache, trigger sitemap preload, and inspect caching options.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\WpRocket\\Addon",
+  "tools": [
+    "wp_mcp_wprocket_purge",
+    "wp_mcp_wprocket_preload",
+    "wp_mcp_wprocket_get_status"
+  ]
+}

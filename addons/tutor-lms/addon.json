@@ -1,0 +1,16 @@
+{
+  "slug": "tutor-lms",
+  "name": "Tutor LMS",
+  "version": "1.0.0",
+  "author": "Rick Sanchez",
+  "category": "E-Learning & LMS",
+  "target_plugin": "Tutor LMS",
+  "target_plugin_file": "tutor/tutor.php",
+  "description": "List Tutor LMS courses, topics, lessons, and enrollment statistics via AI.",
+  "entry_file": "Addon.php",
+  "entry_class": "WpMcp\\Addons\\Packages\\TutorLms\\Addon",
+  "tools": [
+    "wp_mcp_tutor_list_courses",
+    "wp_mcp_tutor_course_summary"
+  ]
+}

@@ -89,6 +89,64 @@ class NavigationModule implements ModuleInterface {
 				'callback'    => [ $this, 'tool_get_theme_overview' ],
 			]
 		);
+
+		$registry->register_tool(
+			'wp_mcp_get_theme_json',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'Read FSE theme.json Global Styles',
+				'description' => 'Inspect active block theme global styles (colors, typography, spacing) from WP_Theme_JSON_Resolver.',
+				'capability'  => 'edit_theme_options',
+				'risk_tier'   => 'safe',
+				'inputSchema' => [
+					'type'       => 'object',
+					'properties' => new \stdClass(),
+				],
+				'callback'    => [ $this, 'tool_get_theme_json' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_manage_fse_templates',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'List or Update FSE Block Templates & Template Parts',
+				'description' => 'List wp_template / wp_template_part posts or update a template part content with rollback snapshot.',
+				'capability'  => 'edit_theme_options',
+				'risk_tier'   => 'standard',
+				'snapshot'    => static fn( array $args ): ?array => ! empty( $args['template_post_id'] ) ? [
+					'type' => 'post',
+					'id'   => absint( $args['template_post_id'] ),
+				] : null,
+				'inputSchema' => [
+					'type'       => 'object',
+					'required'   => [ 'action' ],
+					'properties' => [
+						'action'           => [ 'type' => 'string', 'enum' => [ 'list', 'update' ] ],
+						'post_type'        => [ 'type' => 'string', 'enum' => [ 'wp_template', 'wp_template_part' ], 'default' => 'wp_template_part' ],
+						'template_post_id' => [ 'type' => 'integer' ],
+						'content'          => [ 'type' => 'string' ],
+					],
+				],
+				'callback'    => [ $this, 'tool_manage_fse_templates' ],
+			]
+		);
+
+		$registry->register_tool(
+			'wp_mcp_list_widgets',
+			[
+				'module'      => $this->get_id(),
+				'title'       => 'List Sidebars & Assigned Widgets',
+				'description' => 'Inspect active WordPress widget areas and assigned widget IDs.',
+				'capability'  => 'edit_theme_options',
+				'risk_tier'   => 'safe',
+				'inputSchema' => [
+					'type'       => 'object',
+					'properties' => new \stdClass(),
+				],
+				'callback'    => [ $this, 'tool_list_widgets' ],
+			]
+		);
 	}
 
 	/**
@@ -208,6 +266,86 @@ class NavigationModule implements ModuleInterface {
 			],
 			'sidebars'         => is_array( $wp_registered_sidebars ) ? array_keys( $wp_registered_sidebars ) : [],
 			'registered_menus' => function_exists( 'get_registered_nav_menus' ) ? get_registered_nav_menus() : [],
+		];
+	}
+
+	/**
+	 * Return active theme global styles JSON.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function tool_get_theme_json(): array {
+		if ( class_exists( 'WP_Theme_JSON_Resolver' ) ) {
+			return \WP_Theme_JSON_Resolver::get_merged_data()->get_raw_data();
+		}
+
+		$theme = wp_get_theme();
+		$file  = trailingslashit( $theme->get_stylesheet_directory() ) . 'theme.json';
+		if ( file_exists( $file ) ) {
+			return json_decode( (string) file_get_contents( $file ), true ) ?: []; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		}
+
+		return [ 'settings' => [], 'styles' => [] ];
+	}
+
+	/**
+	 * List or update FSE wp_template / wp_template_part posts.
+	 *
+	 * @param array<string, mixed> $args Input args.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function tool_manage_fse_templates( array $args ) {
+		$action = sanitize_key( (string) ( $args['action'] ?? 'list' ) );
+		$pt     = sanitize_key( (string) ( $args['post_type'] ?? 'wp_template_part' ) );
+		if ( ! in_array( $pt, [ 'wp_template', 'wp_template_part' ], true ) ) {
+			$pt = 'wp_template_part';
+		}
+
+		if ( 'update' === $action ) {
+			$tid = absint( $args['template_post_id'] ?? 0 );
+			$p   = get_post( $tid );
+			if ( ! $p instanceof \WP_Post || ! in_array( $p->post_type, [ 'wp_template', 'wp_template_part' ], true ) ) {
+				return new \WP_Error( 'wp_mcp_template_not_found', __( 'FSE template post not found.', 'wp-mcp' ) );
+			}
+			wp_update_post(
+				[
+					'ID'           => $tid,
+					'post_content' => wp_kses_post( (string) ( $args['content'] ?? '' ) ),
+				]
+			);
+			return [ 'template_post_id' => $tid, 'updated' => true ];
+		}
+
+		$query = new \WP_Query(
+			[
+				'post_type'      => $pt,
+				'post_status'    => 'publish',
+				'posts_per_page' => 50,
+			]
+		);
+		$items = [];
+		foreach ( $query->posts as $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+			$items[] = [
+				'id'    => (int) $post->ID,
+				'title' => $post->post_title,
+				'slug'  => $post->post_name,
+			];
+		}
+
+		return [ 'post_type' => $pt, 'templates' => $items ];
+	}
+
+	/**
+	 * List registered sidebars and assigned widgets.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function tool_list_widgets(): array {
+		return [
+			'sidebars_widgets' => function_exists( 'wp_get_sidebars_widgets' ) ? wp_get_sidebars_widgets() : (array) get_option( 'sidebars_widgets', [] ),
 		];
 	}
 }

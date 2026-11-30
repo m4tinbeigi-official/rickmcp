@@ -24,9 +24,9 @@ class AddonManager {
 	public const STATE_OPTION = 'wp_mcp_addons_state';
 
 	/**
-	 * Option key tracking whether initial bundled add-ons have been seeded.
+	 * Option key tracking which bundled add-on slugs have been auto-seeded once.
 	 */
-	public const SEEDED_OPTION = 'wp_mcp_addons_seeded';
+	public const SEEDED_OPTION = 'wp_mcp_addons_seeded_slugs';
 
 	/**
 	 * Resolve bundled read-only catalog directory inside the plugin.
@@ -57,29 +57,35 @@ class AddonManager {
 	}
 
 	/**
-	 * Seed all bundled add-ons into the installed add-ons directory on first activation.
+	 * Seed any newly introduced bundled add-ons into the installed add-ons directory once.
 	 */
 	public function seed_bundled_addons(): void {
-		if ( '1' === (string) get_option( self::SEEDED_OPTION, '0' ) ) {
-			return;
-		}
-
-		$bundled = $this->scan_directory( $this->get_bundled_dir() );
-		$state   = $this->get_state();
+		$bundled      = $this->scan_directory( $this->get_bundled_dir() );
+		$seeded_slugs = get_option( self::SEEDED_OPTION, [] );
+		$seeded_slugs = is_array( $seeded_slugs ) ? $seeded_slugs : [];
+		$state        = $this->get_state();
+		$changed      = false;
 
 		foreach ( $bundled as $slug => $manifest ) {
+			if ( in_array( $slug, $seeded_slugs, true ) ) {
+				continue;
+			}
 			$this->copy_directory(
 				$this->get_bundled_dir() . '/' . $slug,
 				$this->get_installed_dir() . '/' . $slug
 			);
+			$seeded_slugs[] = $slug;
 			if ( ! array_key_exists( $slug, $state ) ) {
 				$state[ $slug ] = true;
 			}
+			$changed = true;
 		}
 
-		$this->ensure_protection_files();
-		update_option( self::STATE_OPTION, $state, false );
-		update_option( self::SEEDED_OPTION, '1', false );
+		if ( $changed ) {
+			$this->ensure_protection_files();
+			update_option( self::STATE_OPTION, $state, false );
+			update_option( self::SEEDED_OPTION, array_values( array_unique( $seeded_slugs ) ), false );
+		}
 	}
 
 	/**

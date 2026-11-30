@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       WP-MCP
+ * Plugin Name:       RickMCP
  * Plugin URI:        https://ricksanchez.ir
  * Description:       Turn your WordPress & WooCommerce site into a secure Model Context Protocol (MCP) Server for full-site AI management with scoped tokens, dry-run previews, and 1-click rollback.
  * Version:           1.1.0

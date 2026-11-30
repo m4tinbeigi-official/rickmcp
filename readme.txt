@@ -1,4 +1,4 @@
-=== WP-MCP — AI Model Context Protocol Bridge for WordPress & WooCommerce ===
+=== RickMCP ===
 Contributors: ricksanchez
 Tags: mcp, ai, woocommerce, automation, claude, cursor, rest-api, assistant
 Requires at least: 6.2

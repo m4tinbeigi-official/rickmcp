@@ -151,7 +151,7 @@ class AddonManager {
 		$state   = $this->get_state();
 
 		if ( ! isset( $bundled[ $slug ] ) || empty( $state[ $slug ]['installed'] ) ) {
-			return new \WP_Error( 'wp_mcp_addon_not_installed', __( 'Add-on is not installed.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_addon_not_installed', __( 'Add-on is not installed.', 'rickmcp' ) );
 		}
 
 		$state[ $slug ]['active'] = $active;
@@ -173,7 +173,7 @@ class AddonManager {
 		$bundled = $this->scan_directory( $this->get_bundled_dir() );
 
 		if ( ! isset( $bundled[ $slug ] ) ) {
-			return new \WP_Error( 'wp_mcp_addon_not_found', __( 'Bundled add-on not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_addon_not_found', __( 'Bundled add-on not found.', 'rickmcp' ) );
 		}
 
 		$state          = $this->get_state();
@@ -201,7 +201,7 @@ class AddonManager {
 		$state   = $this->get_state();
 
 		if ( ! isset( $bundled[ $slug ] ) || empty( $state[ $slug ]['installed'] ) ) {
-			return new \WP_Error( 'wp_mcp_addon_not_installed', __( 'Add-on is not installed.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_addon_not_installed', __( 'Add-on is not installed.', 'rickmcp' ) );
 		}
 
 		$state[ $slug ] = [

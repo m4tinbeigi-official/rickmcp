@@ -52,10 +52,10 @@ class AdminPage {
 	 */
 	public function add_menu_page(): void {
 		add_menu_page(
-			__( 'WP-MCP', 'wp-mcp' ),
-			__( 'WP-MCP', 'wp-mcp' ),
+			__( 'WP-MCP', 'rickmcp' ),
+			__( 'WP-MCP', 'rickmcp' ),
 			'manage_options',
-			'wp-mcp',
+			'rickmcp',
 			[ $this, 'render_page' ],
 			'dashicons-rest-api',
 			58
@@ -72,7 +72,7 @@ class AdminPage {
 		$settings_link = sprintf(
 			'<a href="%s">%s</a>',
 			esc_url( admin_url( 'admin.php?page=wp-mcp' ) ),
-			esc_html__( 'Settings', 'wp-mcp' )
+			esc_html__( 'Settings', 'rickmcp' )
 		);
 		array_unshift( $links, $settings_link );
 		return $links;
@@ -90,7 +90,7 @@ class AdminPage {
 			return $links;
 		}
 
-		$links[] = sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>', esc_url( self::AUTHOR_URL ), esc_html__( 'Author Website', 'wp-mcp' ) );
+		$links[] = sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>', esc_url( self::AUTHOR_URL ), esc_html__( 'Author Website', 'rickmcp' ) );
 		$links[] = sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">X</a>', esc_url( self::SOCIAL_X ) );
 		$links[] = sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">Instagram</a>', esc_url( self::SOCIAL_INSTAGRAM ) );
 		$links[] = sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">LinkedIn</a>', esc_url( self::SOCIAL_LINKEDIN ) );
@@ -153,37 +153,37 @@ class AdminPage {
 	 */
 	public static function get_i18n_strings(): array {
 		return [
-			'tabConnect'          => __( 'Quick Connect', 'wp-mcp' ),
-			'tabGuide'            => __( 'User Guide', 'wp-mcp' ),
-			'tabAddons'           => __( 'Plugin Add-ons', 'wp-mcp' ),
-			'tabModules'          => __( 'Modules & Tools', 'wp-mcp' ),
-			'tabAudit'            => __( 'Audit Log & Rollback', 'wp-mcp' ),
-			'tabPlayground'       => __( 'Playground', 'wp-mcp' ),
-			'tabSettings'         => __( 'Security Settings', 'wp-mcp' ),
-			'tabAbout'            => __( 'About Author', 'wp-mcp' ),
-			'killSwitchEngage'    => __( 'Emergency Kill Switch', 'wp-mcp' ),
-			'killSwitchResume'    => __( 'Resume AI Connections', 'wp-mcp' ),
-			'killSwitchActiveMsg' => __( 'Emergency Kill Switch is ACTIVE: All incoming MCP requests are suspended (HTTP 503).', 'wp-mcp' ),
-			'serverStatus'        => __( 'Server Status', 'wp-mcp' ),
-			'usageAnalytics'      => __( 'Usage Analytics', 'wp-mcp' ),
-			'aboutAuthor'         => __( 'About the Author', 'wp-mcp' ),
-			'generateToken'       => __( 'Generate Token', 'wp-mcp' ),
-			'issuedTokens'        => __( 'Issued Tokens', 'wp-mcp' ),
-			'saveChanges'         => __( 'Save Changes', 'wp-mcp' ),
-			'saveSettings'        => __( 'Save Settings', 'wp-mcp' ),
-			'runTool'             => __( 'Run Tool', 'wp-mcp' ),
-			'rollback'            => __( 'Rollback', 'wp-mcp' ),
-			'restored'            => __( 'Restored', 'wp-mcp' ),
-			'activate'            => __( 'Activate', 'wp-mcp' ),
-			'deactivate'          => __( 'Deactivate', 'wp-mcp' ),
-			'deleteAddon'         => __( 'Delete Add-on', 'wp-mcp' ),
-			'installNow'          => __( 'Install Now', 'wp-mcp' ),
-			'copied'              => __( 'Copied to clipboard.', 'wp-mcp' ),
-			'totalCalls'          => __( 'Total Calls', 'wp-mcp' ),
-			'successCalls'        => __( 'Successful', 'wp-mcp' ),
-			'deniedCalls'         => __( 'Blocked / Denied', 'wp-mcp' ),
-			'rollbacksCount'      => __( 'Rollbacks', 'wp-mcp' ),
-			'topTools'            => __( 'Top Tools', 'wp-mcp' ),
+			'tabConnect'          => __( 'Quick Connect', 'rickmcp' ),
+			'tabGuide'            => __( 'User Guide', 'rickmcp' ),
+			'tabAddons'           => __( 'Plugin Add-ons', 'rickmcp' ),
+			'tabModules'          => __( 'Modules & Tools', 'rickmcp' ),
+			'tabAudit'            => __( 'Audit Log & Rollback', 'rickmcp' ),
+			'tabPlayground'       => __( 'Playground', 'rickmcp' ),
+			'tabSettings'         => __( 'Security Settings', 'rickmcp' ),
+			'tabAbout'            => __( 'About Author', 'rickmcp' ),
+			'killSwitchEngage'    => __( 'Emergency Kill Switch', 'rickmcp' ),
+			'killSwitchResume'    => __( 'Resume AI Connections', 'rickmcp' ),
+			'killSwitchActiveMsg' => __( 'Emergency Kill Switch is ACTIVE: All incoming MCP requests are suspended (HTTP 503).', 'rickmcp' ),
+			'serverStatus'        => __( 'Server Status', 'rickmcp' ),
+			'usageAnalytics'      => __( 'Usage Analytics', 'rickmcp' ),
+			'aboutAuthor'         => __( 'About the Author', 'rickmcp' ),
+			'generateToken'       => __( 'Generate Token', 'rickmcp' ),
+			'issuedTokens'        => __( 'Issued Tokens', 'rickmcp' ),
+			'saveChanges'         => __( 'Save Changes', 'rickmcp' ),
+			'saveSettings'        => __( 'Save Settings', 'rickmcp' ),
+			'runTool'             => __( 'Run Tool', 'rickmcp' ),
+			'rollback'            => __( 'Rollback', 'rickmcp' ),
+			'restored'            => __( 'Restored', 'rickmcp' ),
+			'activate'            => __( 'Activate', 'rickmcp' ),
+			'deactivate'          => __( 'Deactivate', 'rickmcp' ),
+			'deleteAddon'         => __( 'Delete Add-on', 'rickmcp' ),
+			'installNow'          => __( 'Install Now', 'rickmcp' ),
+			'copied'              => __( 'Copied to clipboard.', 'rickmcp' ),
+			'totalCalls'          => __( 'Total Calls', 'rickmcp' ),
+			'successCalls'        => __( 'Successful', 'rickmcp' ),
+			'deniedCalls'         => __( 'Blocked / Denied', 'rickmcp' ),
+			'rollbacksCount'      => __( 'Rollbacks', 'rickmcp' ),
+			'topTools'            => __( 'Top Tools', 'rickmcp' ),
 		];
 	}
 
@@ -192,17 +192,17 @@ class AdminPage {
 	 */
 	public function render_page(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to access WP-MCP.', 'wp-mcp' ) );
+			wp_die( esc_html__( 'You do not have permission to access WP-MCP.', 'rickmcp' ) );
 		}
 		?>
 		<div class="wrap wp-mcp-wrap">
 			<div id="wp-mcp-admin-root">
 				<h1 class="wp-heading-inline">
 					<span class="dashicons dashicons-rest-api" aria-hidden="true"></span>
-					<?php esc_html_e( 'WP-MCP', 'wp-mcp' ); ?>
+					<?php esc_html_e( 'WP-MCP', 'rickmcp' ); ?>
 				</h1>
 				<hr class="wp-header-end" />
-				<p><?php esc_html_e( 'Loading WP-MCP...', 'wp-mcp' ); ?></p>
+				<p><?php esc_html_e( 'Loading WP-MCP...', 'rickmcp' ); ?></p>
 			</div>
 		</div>
 		<?php

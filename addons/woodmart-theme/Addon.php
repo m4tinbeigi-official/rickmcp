@@ -106,7 +106,7 @@ class Addon implements AddonInterface {
 	public function tool_update_option( array $args ) {
 		$key = sanitize_key( (string) ( $args['key'] ?? '' ) );
 		if ( '' === $key || in_array( $key, self::BLOCKED_KEYS, true ) ) {
-			return new \WP_Error( 'wp_mcp_woodmart_key_forbidden', __( 'This WoodMart option key cannot be modified via MCP.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_woodmart_key_forbidden', __( 'This WoodMart option key cannot be modified via MCP.', 'rickmcp' ) );
 		}
 
 		$all         = (array) get_option( 'xts-woodmart-options', [] );

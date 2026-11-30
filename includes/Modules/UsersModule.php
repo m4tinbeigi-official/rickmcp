@@ -120,21 +120,21 @@ class UsersModule implements ModuleInterface {
 		$new_role = sanitize_key( (string) ( $args['role'] ?? '' ) );
 
 		if ( $user_id === get_current_user_id() ) {
-			return new \WP_Error( 'wp_mcp_self_role_blocked', __( 'Cannot modify your own user role via MCP.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_self_role_blocked', __( 'Cannot modify your own user role via MCP.', 'rickmcp' ) );
 		}
 
 		$user = get_userdata( $user_id );
 		if ( ! $user instanceof \WP_User ) {
-			return new \WP_Error( 'wp_mcp_user_not_found', __( 'Target user not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_user_not_found', __( 'Target user not found.', 'rickmcp' ) );
 		}
 
 		if ( 'administrator' === $new_role && ! apply_filters( 'wp_mcp_allow_admin_role_promotion', false, $user_id ) ) {
-			return new \WP_Error( 'wp_mcp_escalation_blocked', __( 'Promoting users to Administrator via AI is blocked by security policy.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_escalation_blocked', __( 'Promoting users to Administrator via AI is blocked by security policy.', 'rickmcp' ) );
 		}
 
 		$roles = function_exists( 'wp_roles' ) ? wp_roles()->get_names() : [ 'subscriber' => 'Subscriber', 'editor' => 'Editor', 'shop_manager' => 'Shop manager' ];
 		if ( ! isset( $roles[ $new_role ] ) ) {
-			return new \WP_Error( 'wp_mcp_invalid_role', __( 'Target WordPress role does not exist.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_invalid_role', __( 'Target WordPress role does not exist.', 'rickmcp' ) );
 		}
 
 		$gate = $guard->check_two_phase(

@@ -122,7 +122,7 @@ class Addon implements AddonInterface {
 	public function tool_link_translations( array $args ) {
 		$map = is_array( $args['translations'] ?? null ) ? $args['translations'] : [];
 		if ( count( $map ) < 2 ) {
-			return new \WP_Error( 'wp_mcp_polylang_min_two', __( 'Provide at least two language => post_id entries to link.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_polylang_min_two', __( 'Provide at least two language => post_id entries to link.', 'rickmcp' ) );
 		}
 
 		$clean = [];

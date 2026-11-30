@@ -208,7 +208,7 @@ class RestController {
 		if ( Plugin::is_kill_switch_active() ) {
 			return new \WP_Error(
 				'wp_mcp_kill_switch_active',
-				__( 'WP-MCP emergency kill switch is active. All AI connections are suspended.', 'wp-mcp' ),
+				__( 'WP-MCP emergency kill switch is active. All AI connections are suspended.', 'rickmcp' ),
 				[ 'status' => 503 ]
 			);
 		}
@@ -255,7 +255,7 @@ class RestController {
 			// Lightweight capability probe / server info for HTTP GET clients.
 			return new \WP_REST_Response(
 				[
-					'name'            => 'wp-mcp',
+					'name'            => 'rickmcp',
 					'version'         => WP_MCP_VERSION,
 					'protocolVersion' => Server::PROTOCOL_VERSION,
 					'transport'       => 'streamable-http',
@@ -455,7 +455,7 @@ class RestController {
 		$token_id = absint( $params['id'] ?? $request->get_param( 'id' ) );
 
 		if ( $token_id <= 0 || ! $this->token_manager->revoke_token( $token_id ) ) {
-			return new \WP_REST_Response( [ 'error' => __( 'Could not revoke token.', 'wp-mcp' ) ], 404 );
+			return new \WP_REST_Response( [ 'error' => __( 'Could not revoke token.', 'rickmcp' ) ], 404 );
 		}
 
 		return new \WP_REST_Response( [ 'revoked' => true, 'id' => $token_id ], 200 );

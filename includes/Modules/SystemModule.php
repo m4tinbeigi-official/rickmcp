@@ -256,7 +256,7 @@ class SystemModule implements ModuleInterface {
 				'wp_mcp_option_forbidden',
 				sprintf(
 					/* translators: %s: option name */
-					__( 'Option "%s" is not on the WP-MCP allowlist.', 'wp-mcp' ),
+					__( 'Option "%s" is not on the WP-MCP allowlist.', 'rickmcp' ),
 					$option_name
 				)
 			);
@@ -299,7 +299,7 @@ class SystemModule implements ModuleInterface {
 		if ( 'run_hook' === $action ) {
 			$hook = sanitize_text_field( (string) ( $args['hook'] ?? '' ) );
 			if ( '' === $hook || ! wp_next_scheduled( $hook ) ) {
-				return new \WP_Error( 'wp_mcp_cron_not_found', __( 'Scheduled cron hook not found.', 'wp-mcp' ) );
+				return new \WP_Error( 'wp_mcp_cron_not_found', __( 'Scheduled cron hook not found.', 'rickmcp' ) );
 			}
 			do_action( $hook );
 			return [ 'executed' => true, 'hook' => $hook ];

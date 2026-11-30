@@ -131,7 +131,7 @@ class Addon implements AddonInterface {
 		$post    = get_post( $form_id );
 
 		if ( ! $post instanceof \WP_Post || 'wpcf7_contact_form' !== $post->post_type ) {
-			return new \WP_Error( 'wp_mcp_cf7_not_found', __( 'Contact Form 7 form not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_cf7_not_found', __( 'Contact Form 7 form not found.', 'rickmcp' ) );
 		}
 
 		return [

@@ -127,20 +127,20 @@ class AuditLogger {
 		);
 
 		if ( ! is_array( $row ) ) {
-			return new \WP_Error( 'wp_mcp_log_not_found', __( 'Audit log entry not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_log_not_found', __( 'Audit log entry not found.', 'rickmcp' ) );
 		}
 
 		if ( ! empty( $row['rolled_back_at'] ) ) {
-			return new \WP_Error( 'wp_mcp_already_rolled_back', __( 'This entry has already been rolled back.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_already_rolled_back', __( 'This entry has already been rolled back.', 'rickmcp' ) );
 		}
 
 		if ( empty( $row['snapshot_json'] ) ) {
-			return new \WP_Error( 'wp_mcp_no_snapshot', __( 'No snapshot available for this audit entry.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_no_snapshot', __( 'No snapshot available for this audit entry.', 'rickmcp' ) );
 		}
 
 		$snapshot = json_decode( (string) $row['snapshot_json'], true );
 		if ( ! is_array( $snapshot ) ) {
-			return new \WP_Error( 'wp_mcp_corrupt_snapshot', __( 'Snapshot payload could not be decoded.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_corrupt_snapshot', __( 'Snapshot payload could not be decoded.', 'rickmcp' ) );
 		}
 
 		$result = $this->snapshot_manager->restore( $snapshot );

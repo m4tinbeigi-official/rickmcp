@@ -45,7 +45,7 @@ class RateLimiter {
 				'wp_mcp_rate_limited',
 				sprintf(
 					/* translators: %d: requests per minute limit */
-					__( 'Rate limit exceeded (%d requests per minute). Please retry shortly.', 'wp-mcp' ),
+					__( 'Rate limit exceeded (%d requests per minute). Please retry shortly.', 'rickmcp' ),
 					$limit
 				),
 				[ 'status' => 429 ]

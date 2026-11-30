@@ -96,11 +96,11 @@ class MultisiteModule implements ModuleInterface {
 	public function tool_site_summary( array $args ) {
 		$blog_id = absint( $args['blog_id'] ?? 0 );
 		if ( $blog_id <= 0 || ! function_exists( 'switch_to_blog' ) || ! function_exists( 'get_blog_details' ) ) {
-			return new \WP_Error( 'wp_mcp_invalid_blog', __( 'Multisite sub-site not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_invalid_blog', __( 'Multisite sub-site not found.', 'rickmcp' ) );
 		}
 
 		if ( ! get_blog_details( $blog_id ) ) {
-			return new \WP_Error( 'wp_mcp_invalid_blog', __( 'Multisite sub-site not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_invalid_blog', __( 'Multisite sub-site not found.', 'rickmcp' ) );
 		}
 
 		switch_to_blog( $blog_id );

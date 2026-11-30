@@ -131,7 +131,7 @@ class Addon implements AddonInterface {
 		$post    = get_post( $form_id );
 
 		if ( ! $post instanceof \WP_Post || 'wpforms' !== $post->post_type ) {
-			return new \WP_Error( 'wp_mcp_wpforms_not_found', __( 'WPForms form not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_wpforms_not_found', __( 'WPForms form not found.', 'rickmcp' ) );
 		}
 
 		return [

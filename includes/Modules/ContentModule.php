@@ -327,11 +327,11 @@ class ContentModule implements ModuleInterface {
 		$post    = get_post( $post_id );
 
 		if ( ! $post instanceof \WP_Post ) {
-			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'rickmcp' ) );
 		}
 
 		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
-			return new \WP_Error( 'wp_mcp_forbidden', __( 'Cannot access this post.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_forbidden', __( 'Cannot access this post.', 'rickmcp' ) );
 		}
 
 		$blocks = function_exists( 'parse_blocks' ) ? parse_blocks( $post->post_content ) : [];
@@ -363,7 +363,7 @@ class ContentModule implements ModuleInterface {
 		$status    = sanitize_key( (string) ( $args['status'] ?? 'draft' ) );
 
 		if ( 'publish' === $status && ! current_user_can( 'publish_posts' ) ) {
-			return new \WP_Error( 'wp_mcp_forbidden', __( 'User cannot publish posts.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_forbidden', __( 'User cannot publish posts.', 'rickmcp' ) );
 		}
 
 		$content = $this->resolve_content_or_blocks( $args );
@@ -416,11 +416,11 @@ class ContentModule implements ModuleInterface {
 		$post    = get_post( $post_id );
 
 		if ( ! $post instanceof \WP_Post ) {
-			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'rickmcp' ) );
 		}
 
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
-			return new \WP_Error( 'wp_mcp_forbidden', __( 'Cannot edit this post.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_forbidden', __( 'Cannot edit this post.', 'rickmcp' ) );
 		}
 
 		$update = [ 'ID' => $post_id ];
@@ -437,7 +437,7 @@ class ContentModule implements ModuleInterface {
 		if ( isset( $args['status'] ) ) {
 			$status = sanitize_key( (string) $args['status'] );
 			if ( 'publish' === $status && ! current_user_can( 'publish_posts' ) ) {
-				return new \WP_Error( 'wp_mcp_forbidden', __( 'User cannot publish posts.', 'wp-mcp' ) );
+				return new \WP_Error( 'wp_mcp_forbidden', __( 'User cannot publish posts.', 'rickmcp' ) );
 			}
 			$update['post_status'] = $status;
 		}
@@ -475,11 +475,11 @@ class ContentModule implements ModuleInterface {
 		$post         = get_post( $post_id );
 
 		if ( ! $post instanceof \WP_Post ) {
-			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'rickmcp' ) );
 		}
 
 		if ( ! current_user_can( 'delete_post', $post_id ) ) {
-			return new \WP_Error( 'wp_mcp_forbidden', __( 'Cannot delete this post.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_forbidden', __( 'Cannot delete this post.', 'rickmcp' ) );
 		}
 
 		$preview = [
@@ -496,7 +496,7 @@ class ContentModule implements ModuleInterface {
 
 		$deleted = wp_delete_post( $post_id, $force_delete );
 		if ( ! $deleted ) {
-			return new \WP_Error( 'wp_mcp_delete_failed', __( 'Failed to delete post.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_delete_failed', __( 'Failed to delete post.', 'rickmcp' ) );
 		}
 
 		return [
@@ -519,7 +519,7 @@ class ContentModule implements ModuleInterface {
 		$cat_id     = absint( $args['add_category_id'] ?? 0 );
 
 		if ( empty( $ids ) ) {
-			return new \WP_Error( 'wp_mcp_empty_ids', __( 'Provide at least one post_id.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_empty_ids', __( 'Provide at least one post_id.', 'rickmcp' ) );
 		}
 
 		$affected = [];
@@ -582,13 +582,13 @@ class ContentModule implements ModuleInterface {
 		$taxonomy = sanitize_key( (string) ( $args['taxonomy'] ?? 'category' ) );
 
 		if ( ! taxonomy_exists( $taxonomy ) ) {
-			return new \WP_Error( 'wp_mcp_invalid_taxonomy', __( 'Taxonomy does not exist.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_invalid_taxonomy', __( 'Taxonomy does not exist.', 'rickmcp' ) );
 		}
 
 		if ( 'create' === $action ) {
 			$name = sanitize_text_field( (string) ( $args['name'] ?? '' ) );
 			if ( '' === $name ) {
-				return new \WP_Error( 'wp_mcp_missing_term_name', __( 'Term name is required.', 'wp-mcp' ) );
+				return new \WP_Error( 'wp_mcp_missing_term_name', __( 'Term name is required.', 'rickmcp' ) );
 			}
 
 			$res = wp_insert_term(
@@ -675,7 +675,7 @@ class ContentModule implements ModuleInterface {
 		$comment_id = absint( $args['comment_id'] ?? 0 );
 		$comment    = get_comment( $comment_id );
 		if ( ! $comment ) {
-			return new \WP_Error( 'wp_mcp_comment_not_found', __( 'Comment not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_comment_not_found', __( 'Comment not found.', 'rickmcp' ) );
 		}
 
 		if ( 'set_status' === $action ) {
@@ -687,7 +687,7 @@ class ContentModule implements ModuleInterface {
 		if ( 'reply' === $action ) {
 			$reply = sanitize_textarea_field( (string) ( $args['reply_text'] ?? '' ) );
 			if ( '' === $reply ) {
-				return new \WP_Error( 'wp_mcp_empty_reply', __( 'Reply text is required.', 'wp-mcp' ) );
+				return new \WP_Error( 'wp_mcp_empty_reply', __( 'Reply text is required.', 'rickmcp' ) );
 			}
 			$user     = wp_get_current_user();
 			$reply_id = wp_insert_comment(
@@ -705,7 +705,7 @@ class ContentModule implements ModuleInterface {
 			return [ 'reply_comment_id' => (int) $reply_id, 'parent_id' => $comment_id ];
 		}
 
-		return new \WP_Error( 'wp_mcp_invalid_action', __( 'Unsupported comment action.', 'wp-mcp' ) );
+		return new \WP_Error( 'wp_mcp_invalid_action', __( 'Unsupported comment action.', 'rickmcp' ) );
 	}
 
 	/**

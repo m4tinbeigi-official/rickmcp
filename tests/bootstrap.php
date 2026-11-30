@@ -352,7 +352,7 @@ function esc_html__( string $text, string $domain = 'default' ): string { return
 function esc_html_e( string $text, string $domain = 'default' ): void { echo $text; }
 function plugin_dir_path( string $file ): string { return dirname( $file ) . '/'; }
 function plugin_dir_url( string $file ): string { return 'https://example.com/wp-content/plugins/wp-mcp/'; }
-function plugin_basename( string $file ): string { return 'wp-mcp/wp-mcp.php'; }
+function plugin_basename( string $file ): string { return 'rickmcp/rickmcp.php'; }
 function register_activation_hook( string $file, callable $cb ): void {}
 function register_deactivation_hook( string $file, callable $cb ): void {}
 function load_plugin_textdomain( string $domain, bool $dep, string $path ): void {}
@@ -736,5 +736,5 @@ function WC() {
 	};
 }
 
-require_once dirname( __DIR__ ) . '/wp-mcp.php';
+require_once dirname( __DIR__ ) . '/rickmcp.php';
 WpMcp_Test_State::reset();

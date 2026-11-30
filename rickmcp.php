@@ -10,7 +10,7 @@
  * Author URI:        https://ricksanchez.ir
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       wp-mcp
+ * Text Domain:       rickmcp
  * Domain Path:       /languages
  *
  * @package WpMcp
@@ -49,7 +49,7 @@ register_deactivation_hook( __FILE__, [ \WpMcp\Activator::class, 'deactivate' ] 
 add_action(
 	'plugins_loaded',
 	static function (): void {
-		load_plugin_textdomain( 'wp-mcp', false, dirname( WP_MCP_BASENAME ) . '/languages' );
+		load_plugin_textdomain( 'rickmcp', false, dirname( WP_MCP_BASENAME ) . '/languages' );
 		\WpMcp\Plugin::instance()->init();
 	}
 );

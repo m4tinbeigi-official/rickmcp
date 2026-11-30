@@ -91,7 +91,7 @@ class Addon implements AddonInterface {
 		if ( 'post' === $scope ) {
 			$pid = absint( $args['post_id'] ?? 0 );
 			if ( $pid <= 0 || ! function_exists( 'rocket_clean_post' ) ) {
-				return new \WP_Error( 'wp_mcp_wprocket_invalid_post', __( 'Valid post_id required.', 'wp-mcp' ) );
+				return new \WP_Error( 'wp_mcp_wprocket_invalid_post', __( 'Valid post_id required.', 'rickmcp' ) );
 			}
 			rocket_clean_post( $pid );
 			return [ 'cleared' => true, 'scope' => 'post', 'post_id' => $pid ];

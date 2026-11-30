@@ -40,12 +40,12 @@ class TokenManager {
 		global $wpdb;
 
 		if ( $user_id <= 0 || ! get_userdata( $user_id ) ) {
-			return new \WP_Error( 'wp_mcp_invalid_user', __( 'Invalid target WordPress user.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_invalid_user', __( 'Invalid target WordPress user.', 'rickmcp' ) );
 		}
 
 		$clean_label = sanitize_text_field( $label );
 		if ( '' === $clean_label ) {
-			$clean_label = __( 'AI Client Token', 'wp-mcp' );
+			$clean_label = __( 'AI Client Token', 'rickmcp' );
 		}
 
 		$clean_scopes = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', $scopes ) ) ) );
@@ -96,7 +96,7 @@ class TokenManager {
 		);
 
 		if ( false === $inserted ) {
-			return new \WP_Error( 'wp_mcp_token_db_error', __( 'Could not persist MCP token.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_token_db_error', __( 'Could not persist MCP token.', 'rickmcp' ) );
 		}
 
 		return [
@@ -124,7 +124,7 @@ class TokenManager {
 
 		$plain_token = trim( $plain_token );
 		if ( 0 !== strpos( $plain_token, 'wpmcp_live_' ) ) {
-			return new \WP_Error( 'wp_mcp_invalid_token_format', __( 'Invalid MCP token format.', 'wp-mcp' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'wp_mcp_invalid_token_format', __( 'Invalid MCP token format.', 'rickmcp' ), [ 'status' => 401 ] );
 		}
 
 		$token_hash = hash( 'sha256', $plain_token );
@@ -137,21 +137,21 @@ class TokenManager {
 		);
 
 		if ( ! is_array( $row ) ) {
-			return new \WP_Error( 'wp_mcp_invalid_token', __( 'Unrecognized MCP token.', 'wp-mcp' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'wp_mcp_invalid_token', __( 'Unrecognized MCP token.', 'rickmcp' ), [ 'status' => 401 ] );
 		}
 
 		if ( ! empty( $row['revoked_at'] ) ) {
-			return new \WP_Error( 'wp_mcp_revoked_token', __( 'This MCP token has been revoked.', 'wp-mcp' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'wp_mcp_revoked_token', __( 'This MCP token has been revoked.', 'rickmcp' ), [ 'status' => 401 ] );
 		}
 
 		if ( ! empty( $row['expires_at'] ) && strtotime( $row['expires_at'] ) < time() ) {
-			return new \WP_Error( 'wp_mcp_expired_token', __( 'This MCP token has expired.', 'wp-mcp' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'wp_mcp_expired_token', __( 'This MCP token has expired.', 'rickmcp' ), [ 'status' => 401 ] );
 		}
 
 		$allowed_ips = json_decode( (string) $row['allowed_ips'], true );
 		if ( is_array( $allowed_ips ) && ! empty( $allowed_ips ) ) {
 			if ( '' === $client_ip || ! in_array( $client_ip, $allowed_ips, true ) ) {
-				return new \WP_Error( 'wp_mcp_ip_blocked', __( 'Client IP is not on the token allowlist.', 'wp-mcp' ), [ 'status' => 403 ] );
+				return new \WP_Error( 'wp_mcp_ip_blocked', __( 'Client IP is not on the token allowlist.', 'rickmcp' ), [ 'status' => 403 ] );
 			}
 		}
 

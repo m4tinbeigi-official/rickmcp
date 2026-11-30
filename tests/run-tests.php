@@ -97,7 +97,7 @@ echo "\n3. MCP Protocol Handshake, Resources, Prompts & Scope Filtering\n";
 $server = $plugin->get_server();
 $init   = $server->handle_payload( [ 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize' ], [ 'scopes' => [ '*' ], 'user_id' => 1 ] );
 assert_same( '2025-03-26', $init['result']['protocolVersion'] ?? '', 'initialize returns MCP 2025-03-26 protocolVersion' );
-assert_same( 'wp-mcp', $init['result']['serverInfo']['name'] ?? '', 'initialize identifies serverInfo.name as wp-mcp' );
+assert_same( 'rickmcp', $init['result']['serverInfo']['name'] ?? '', 'initialize identifies serverInfo.name as rickmcp' );
 
 // Read-only token should only see safe tools (and never opt-in disabled modules).
 wp_set_current_user( 2 );
@@ -293,7 +293,7 @@ $self_lock = $server->handle_payload(
 		'params'  => [
 			'name'      => 'wp_mcp_toggle_plugin',
 			'arguments' => [
-				'plugin_file' => 'wp-mcp/wp-mcp.php',
+				'plugin_file' => 'rickmcp/rickmcp.php',
 				'action'      => 'deactivate',
 			],
 		],
@@ -542,7 +542,7 @@ $usage = $plugin->get_audit_logger()->get_usage_stats();
 assert_true( ( $usage['total_calls'] ?? 0 ) > 0 && ! empty( $usage['top_tools'] ), 'Usage analytics computed total calls and top tools' );
 
 // Localization & WP.org Assets verification.
-assert_true( file_exists( dirname( __DIR__ ) . '/languages/wp-mcp-fa_IR.mo' ), 'Compiled Persian .mo translation file exists' );
+assert_true( file_exists( dirname( __DIR__ ) . '/languages/rickmcp-fa_IR.mo' ), 'Compiled Persian .mo translation file exists' );
 assert_true( ! empty( \WpMcp\Admin\AdminPage::get_i18n_strings()['tabGuide'] ), 'AdminPage exports full i18n dictionary' );
 assert_true( file_exists( dirname( __DIR__ ) . '/wordpress-org-assets/icon-256x256.png' ) && file_exists( dirname( __DIR__ ) . '/wordpress-org-assets/banner-1544x500.png' ), 'WordPress.org icon and banner assets exist' );
 

@@ -194,7 +194,7 @@ class OAuthServer {
 					'consent_required' => true,
 					'client_name'      => $client['client_name'],
 					'scopes'           => preg_split( '/\s+/', trim( $scope_str ) ),
-					'instruction'      => __( 'POST or submit approve=1 as an authenticated WordPress administrator to authorize this MCP client.', 'wp-mcp' ),
+					'instruction'      => __( 'POST or submit approve=1 as an authenticated WordPress administrator to authorize this MCP client.', 'rickmcp' ),
 				],
 				200
 			);

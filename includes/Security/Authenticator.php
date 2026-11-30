@@ -51,7 +51,7 @@ class Authenticator {
 
 			$user = get_userdata( (int) $verified['user_id'] );
 			if ( ! $user ) {
-				return new \WP_Error( 'wp_mcp_user_missing', __( 'Token owner account no longer exists.', 'wp-mcp' ), [ 'status' => 401 ] );
+				return new \WP_Error( 'wp_mcp_user_missing', __( 'Token owner account no longer exists.', 'rickmcp' ), [ 'status' => 401 ] );
 			}
 
 			wp_set_current_user( (int) $verified['user_id'] );
@@ -89,12 +89,12 @@ class Authenticator {
 				}
 			}
 
-			return new \WP_Error( 'wp_mcp_invalid_credentials', __( 'Invalid Application Password credentials.', 'wp-mcp' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'wp_mcp_invalid_credentials', __( 'Invalid Application Password credentials.', 'rickmcp' ), [ 'status' => 401 ] );
 		}
 
 		return new \WP_Error(
 			'wp_mcp_unauthorized',
-			__( 'Missing authentication. Provide Authorization: Bearer <wpmcp_token> or WordPress Application Password.', 'wp-mcp' ),
+			__( 'Missing authentication. Provide Authorization: Bearer <wpmcp_token> or WordPress Application Password.', 'rickmcp' ),
 			[ 'status' => 401 ]
 		);
 	}

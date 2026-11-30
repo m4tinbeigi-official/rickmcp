@@ -33,7 +33,7 @@ Connect Claude, Cursor, ChatGPT, Antigravity, and any MCP-compatible AI agent to
 
 == Installation ==
 
-1. Upload the `wp-mcp` folder to `/wp-content/plugins/` or install directly through the WordPress Plugins screen.
+1. Upload the `rickmcp` folder to `/wp-content/plugins/` or install directly through the WordPress Plugins screen.
 2. Activate the plugin via the **Plugins** menu in WordPress.
 3. Open **WP-MCP** in your WordPress Admin sidebar.
 4. Generate a scoped connection token in the **Quick Connect Wizard** and paste the generated configuration into Claude Desktop, Cursor, Windsurf, or your MCP client.
@@ -62,7 +62,7 @@ No. All WordPress core modules work standalone. When WooCommerce is active, the 
 * Added WP-CLI commands (`wp mcp status|token|kill-switch|addons|cleanup-logs`), daily Audit Retention Cleanup cron, and live Usage Analytics widget.
 * Added 5 new famous-plugin add-ons: WP Rocket, Gravity Forms, WPML, Tutor LMS, and WoodMart Theme Options (12 add-ons total).
 * Expanded WooCommerce (customers, shipping/gateways, bulk stock Dry-Run), Media (Base64 image upload, bulk alt text), Navigation (theme.json, FSE templates, widgets), System (DB inspect/cleanup, JSON/CSV export), and WordPress Multisite support.
-* Added full Persian translation (`wp-mcp-fa_IR.mo`) and interactive bilingual User Guide tab.
+* Added full Persian translation (`rickmcp-fa_IR.mo`) and interactive bilingual User Guide tab.
 
 = 1.0.0 =
 * Initial release: Full MCP server (Streamable HTTP + SSE), 9 modular tool suites, 7 installable/removable famous-plugin add-ons (Elementor, ACF, Contact Form 7, WPForms, Redirection, LiteSpeed Cache, Polylang), 4-tier security guardrails, Dry-Run confirmation engine, Audit Log with 1-Click Rollback, and native WordPress Admin dashboard.

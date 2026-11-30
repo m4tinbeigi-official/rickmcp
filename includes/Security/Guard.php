@@ -75,7 +75,7 @@ class Guard {
 				'wp_mcp_module_disabled',
 				sprintf(
 					/* translators: %s: module name */
-					__( 'Module "%s" is disabled. Enable it in WP-MCP settings to use this tool.', 'wp-mcp' ),
+					__( 'Module "%s" is disabled. Enable it in WP-MCP settings to use this tool.', 'rickmcp' ),
 					$module
 				)
 			);
@@ -83,12 +83,12 @@ class Guard {
 
 		$disabled_tools = is_array( $settings['disabled_tools'] ?? null ) ? $settings['disabled_tools'] : [];
 		if ( in_array( $tool_name, $disabled_tools, true ) ) {
-			return new \WP_Error( 'wp_mcp_tool_disabled', __( 'This tool has been disabled by the site administrator.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_tool_disabled', __( 'This tool has been disabled by the site administrator.', 'rickmcp' ) );
 		}
 
 		$scopes = is_array( $auth_context['scopes'] ?? null ) ? $auth_context['scopes'] : [];
 		if ( ! $this->token_manager->scopes_allow_tool( $scopes, $tool ) ) {
-			return new \WP_Error( 'wp_mcp_insufficient_scope', __( 'Your API token scopes do not permit calling this tool.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_insufficient_scope', __( 'Your API token scopes do not permit calling this tool.', 'rickmcp' ) );
 		}
 
 		$capability = (string) ( $tool['capability'] ?? 'manage_options' );
@@ -97,7 +97,7 @@ class Guard {
 				'wp_mcp_forbidden',
 				sprintf(
 					/* translators: %s: WordPress capability slug */
-					__( 'WordPress user lacks required capability: %s', 'wp-mcp' ),
+					__( 'WordPress user lacks required capability: %s', 'rickmcp' ),
 					$capability
 				)
 			);
@@ -138,7 +138,7 @@ class Guard {
 				'confirmation_token' => $token,
 				'expires_in_seconds' => ConfirmationManager::TTL_SECONDS,
 				'preview'            => $preview,
-				'instruction'        => __( 'Present this preview to the user. Re-run with dry_run=false and the exact confirmation_token only after explicit approval.', 'wp-mcp' ),
+				'instruction'        => __( 'Present this preview to the user. Re-run with dry_run=false and the exact confirmation_token only after explicit approval.', 'rickmcp' ),
 			];
 		}
 
@@ -166,38 +166,38 @@ class Guard {
 	public static function validate_remote_url( string $url ) {
 		$url = esc_url_raw( trim( $url ) );
 		if ( '' === $url ) {
-			return new \WP_Error( 'wp_mcp_invalid_url', __( 'URL cannot be empty.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_invalid_url', __( 'URL cannot be empty.', 'rickmcp' ) );
 		}
 
 		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
-			return new \WP_Error( 'wp_mcp_invalid_url', __( 'Malformed URL.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_invalid_url', __( 'Malformed URL.', 'rickmcp' ) );
 		}
 
 		$scheme = strtolower( (string) $parts['scheme'] );
 		if ( ! in_array( $scheme, [ 'http', 'https' ], true ) ) {
-			return new \WP_Error( 'wp_mcp_invalid_scheme', __( 'Only HTTP and HTTPS URLs are allowed.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_invalid_scheme', __( 'Only HTTP and HTTPS URLs are allowed.', 'rickmcp' ) );
 		}
 
 		$host = strtolower( (string) $parts['host'] );
 		if ( in_array( $host, [ 'localhost', '127.0.0.1', '::1', '0.0.0.0', '169.254.169.254', 'metadata.google.internal' ], true ) ) {
-			return new \WP_Error( 'wp_mcp_ssrf_blocked', __( 'Access to internal or metadata hosts is blocked.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_ssrf_blocked', __( 'Access to internal or metadata hosts is blocked.', 'rickmcp' ) );
 		}
 
 		if ( function_exists( 'wp_http_validate_url' ) && ! wp_http_validate_url( $url ) ) {
-			return new \WP_Error( 'wp_mcp_ssrf_blocked', __( 'URL failed WordPress HTTP safety validation.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_ssrf_blocked', __( 'URL failed WordPress HTTP safety validation.', 'rickmcp' ) );
 		}
 
 		if ( filter_var( $host, FILTER_VALIDATE_IP ) ) {
 			if ( ! filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
-				return new \WP_Error( 'wp_mcp_ssrf_blocked', __( 'Private or reserved IP addresses are blocked.', 'wp-mcp' ) );
+				return new \WP_Error( 'wp_mcp_ssrf_blocked', __( 'Private or reserved IP addresses are blocked.', 'rickmcp' ) );
 			}
 		} elseif ( function_exists( 'gethostbynamel' ) ) {
 			$ips = @gethostbynamel( $host ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			if ( is_array( $ips ) ) {
 				foreach ( $ips as $resolved_ip ) {
 					if ( ! filter_var( $resolved_ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
-						return new \WP_Error( 'wp_mcp_ssrf_blocked', __( 'Target hostname resolves to a private or reserved IP address.', 'wp-mcp' ) );
+						return new \WP_Error( 'wp_mcp_ssrf_blocked', __( 'Target hostname resolves to a private or reserved IP address.', 'rickmcp' ) );
 					}
 				}
 			}

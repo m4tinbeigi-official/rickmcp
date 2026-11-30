@@ -106,7 +106,7 @@ class Server {
 							'prompts'   => [ 'listChanged' => false ],
 						],
 						'serverInfo'      => [
-							'name'    => 'wp-mcp',
+							'name'    => 'rickmcp',
 							'version' => WP_MCP_VERSION,
 						],
 						'instructions'    => sprintf(

@@ -416,7 +416,7 @@ class WooCommerceModule implements ModuleInterface {
 	public function tool_get_product( array $args ) {
 		$product = wc_get_product( absint( $args['product_id'] ?? 0 ) );
 		if ( ! $product ) {
-			return new \WP_Error( 'wp_mcp_product_not_found', __( 'WooCommerce product not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_product_not_found', __( 'WooCommerce product not found.', 'rickmcp' ) );
 		}
 
 		$data                = $this->format_product_summary( $product );
@@ -505,7 +505,7 @@ class WooCommerceModule implements ModuleInterface {
 
 		$product_id = $product->save();
 		if ( $product_id <= 0 ) {
-			return new \WP_Error( 'wp_mcp_product_save_failed', __( 'Could not save product.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_product_save_failed', __( 'Could not save product.', 'rickmcp' ) );
 		}
 
 		$created_variations = [];
@@ -550,7 +550,7 @@ class WooCommerceModule implements ModuleInterface {
 	public function tool_update_product( array $args ) {
 		$product = wc_get_product( absint( $args['product_id'] ?? 0 ) );
 		if ( ! $product ) {
-			return new \WP_Error( 'wp_mcp_product_not_found', __( 'WooCommerce product not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_product_not_found', __( 'WooCommerce product not found.', 'rickmcp' ) );
 		}
 
 		if ( isset( $args['name'] ) ) {
@@ -606,7 +606,7 @@ class WooCommerceModule implements ModuleInterface {
 		} elseif ( ! empty( $args['category'] ) ) {
 			$query['category'] = [ sanitize_title( (string) $args['category'] ) ];
 		} else {
-			return new \WP_Error( 'wp_mcp_missing_scope', __( 'Specify product_ids or category for bulk price updates.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_missing_scope', __( 'Specify product_ids or category for bulk price updates.', 'rickmcp' ) );
 		}
 
 		$products = wc_get_products( $query );
@@ -700,7 +700,7 @@ class WooCommerceModule implements ModuleInterface {
 	public function tool_update_order( array $args ) {
 		$order = wc_get_order( absint( $args['order_id'] ?? 0 ) );
 		if ( ! $order ) {
-			return new \WP_Error( 'wp_mcp_order_not_found', __( 'Order not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_order_not_found', __( 'Order not found.', 'rickmcp' ) );
 		}
 
 		if ( ! empty( $args['status'] ) ) {
@@ -736,7 +736,7 @@ class WooCommerceModule implements ModuleInterface {
 		$order    = wc_get_order( $order_id );
 
 		if ( ! $order ) {
-			return new \WP_Error( 'wp_mcp_order_not_found', __( 'Order not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_order_not_found', __( 'Order not found.', 'rickmcp' ) );
 		}
 
 		$gate = $guard->check_two_phase(
@@ -783,12 +783,12 @@ class WooCommerceModule implements ModuleInterface {
 	 */
 	public function tool_create_coupon( array $args ) {
 		if ( ! class_exists( 'WC_Coupon' ) ) {
-			return new \WP_Error( 'wp_mcp_woo_missing_class', __( 'WC_Coupon class unavailable.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_woo_missing_class', __( 'WC_Coupon class unavailable.', 'rickmcp' ) );
 		}
 
 		$code = sanitize_text_field( (string) ( $args['code'] ?? '' ) );
 		if ( '' === $code ) {
-			return new \WP_Error( 'wp_mcp_missing_code', __( 'Coupon code is required.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_missing_code', __( 'Coupon code is required.', 'rickmcp' ) );
 		}
 
 		$coupon = new \WC_Coupon();
@@ -965,7 +965,7 @@ class WooCommerceModule implements ModuleInterface {
 		}
 
 		if ( empty( $preview ) ) {
-			return new \WP_Error( 'wp_mcp_no_matching_products', __( 'No matching products found for stock update.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_no_matching_products', __( 'No matching products found for stock update.', 'rickmcp' ) );
 		}
 
 		$gate = $guard->check_two_phase( 'wp_mcp_woo_bulk_update_stock', $args, [ 'changes' => $preview ] );

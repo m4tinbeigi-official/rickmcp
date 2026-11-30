@@ -250,7 +250,7 @@ class MediaModule implements ModuleInterface {
 		$post   = get_post( $att_id );
 
 		if ( ! $post instanceof \WP_Post || 'attachment' !== $post->post_type ) {
-			return new \WP_Error( 'wp_mcp_media_not_found', __( 'Attachment not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_media_not_found', __( 'Attachment not found.', 'rickmcp' ) );
 		}
 
 		$update = [ 'ID' => $att_id ];
@@ -290,7 +290,7 @@ class MediaModule implements ModuleInterface {
 
 		$bytes = base64_decode( $raw_b64, true );
 		if ( ! is_string( $bytes ) || '' === $bytes ) {
-			return new \WP_Error( 'wp_mcp_invalid_base64', __( 'Invalid base64 image data.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_invalid_base64', __( 'Invalid base64 image data.', 'rickmcp' ) );
 		}
 
 		$info    = @getimagesizefromstring( $bytes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
@@ -302,7 +302,7 @@ class MediaModule implements ModuleInterface {
 		];
 
 		if ( ! is_array( $info ) || empty( $info['mime'] ) || ! isset( $allowed[ $info['mime'] ] ) ) {
-			return new \WP_Error( 'wp_mcp_invalid_image_type', __( 'Only validated PNG, JPEG, GIF, or WebP raster images are allowed.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_invalid_image_type', __( 'Only validated PNG, JPEG, GIF, or WebP raster images are allowed.', 'rickmcp' ) );
 		}
 
 		$ext      = $allowed[ $info['mime'] ];

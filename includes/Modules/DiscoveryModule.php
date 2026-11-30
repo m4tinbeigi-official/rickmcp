@@ -269,7 +269,7 @@ class DiscoveryModule implements ModuleInterface {
 	public function tool_call_rest_route( array $args ) {
 		$settings = Plugin::get_settings();
 		if ( empty( $settings['enable_dynamic_rest'] ) ) {
-			return new \WP_Error( 'wp_mcp_dynamic_rest_disabled', __( 'Dynamic REST Bridge is disabled. Enable it in WP-MCP settings.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_dynamic_rest_disabled', __( 'Dynamic REST Bridge is disabled. Enable it in WP-MCP settings.', 'rickmcp' ) );
 		}
 
 		$route  = '/' . ltrim( sanitize_text_field( (string) ( $args['route'] ?? '' ) ), '/' );
@@ -277,7 +277,7 @@ class DiscoveryModule implements ModuleInterface {
 
 		// Never allow self-escalation via WP-MCP admin endpoints.
 		if ( 0 === strpos( $route, '/wp-mcp/' ) ) {
-			return new \WP_Error( 'wp_mcp_route_forbidden', __( 'Calling WP-MCP internal endpoints via dynamic bridge is forbidden.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_route_forbidden', __( 'Calling WP-MCP internal endpoints via dynamic bridge is forbidden.', 'rickmcp' ) );
 		}
 
 		$request = new \WP_REST_Request( $method, $route );

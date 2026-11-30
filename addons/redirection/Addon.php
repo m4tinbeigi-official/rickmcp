@@ -120,7 +120,7 @@ class Addon implements AddonInterface {
 	 */
 	public function tool_create_rule( array $args ) {
 		if ( ! class_exists( 'Red_Item' ) ) {
-			return new \WP_Error( 'wp_mcp_redirection_missing', __( 'Red_Item class unavailable.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_redirection_missing', __( 'Red_Item class unavailable.', 'rickmcp' ) );
 		}
 
 		$source = '/' . ltrim( sanitize_text_field( (string) ( $args['source_url'] ?? '' ) ), '/' );
@@ -161,12 +161,12 @@ class Addon implements AddonInterface {
 	public function tool_delete_rule( array $args, Guard $guard ) {
 		$rule_id = absint( $args['rule_id'] ?? 0 );
 		if ( ! class_exists( 'Red_Item' ) || $rule_id <= 0 ) {
-			return new \WP_Error( 'wp_mcp_redirection_not_found', __( 'Redirect rule not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_redirection_not_found', __( 'Redirect rule not found.', 'rickmcp' ) );
 		}
 
 		$item = \Red_Item::get_by_id( $rule_id );
 		if ( ! $item ) {
-			return new \WP_Error( 'wp_mcp_redirection_not_found', __( 'Redirect rule not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_redirection_not_found', __( 'Redirect rule not found.', 'rickmcp' ) );
 		}
 
 		$gate = $guard->check_two_phase(

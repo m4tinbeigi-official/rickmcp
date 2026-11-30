@@ -112,7 +112,7 @@ class Addon implements AddonInterface {
 		$fid  = absint( $args['form_id'] ?? 0 );
 		$form = class_exists( 'GFAPI' ) ? \GFAPI::get_form( $fid ) : false;
 		if ( ! is_array( $form ) ) {
-			return new \WP_Error( 'wp_mcp_gf_not_found', __( 'Gravity Form not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_gf_not_found', __( 'Gravity Form not found.', 'rickmcp' ) );
 		}
 		return $form;
 	}

@@ -117,7 +117,7 @@ class Addon implements AddonInterface {
 	public function tool_get_page_data( array $args ) {
 		$post_id = absint( $args['post_id'] ?? 0 );
 		if ( ! get_post( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
-			return new \WP_Error( 'wp_mcp_forbidden', __( 'Post not found or permission denied.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_forbidden', __( 'Post not found or permission denied.', 'rickmcp' ) );
 		}
 
 		$raw  = (string) get_post_meta( $post_id, '_elementor_data', true );
@@ -143,20 +143,20 @@ class Addon implements AddonInterface {
 		$new_fields = is_array( $args['settings'] ?? null ) ? $args['settings'] : [];
 
 		if ( ! get_post( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
-			return new \WP_Error( 'wp_mcp_forbidden', __( 'Post not found or permission denied.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_forbidden', __( 'Post not found or permission denied.', 'rickmcp' ) );
 		}
 
 		$raw  = (string) get_post_meta( $post_id, '_elementor_data', true );
 		$tree = json_decode( $raw, true );
 		if ( ! is_array( $tree ) ) {
-			return new \WP_Error( 'wp_mcp_elementor_empty', __( 'No Elementor layout data found on this post.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_elementor_empty', __( 'No Elementor layout data found on this post.', 'rickmcp' ) );
 		}
 
 		$found = false;
 		$tree  = $this->patch_element( $tree, $element_id, $new_fields, $found );
 
 		if ( ! $found ) {
-			return new \WP_Error( 'wp_mcp_element_not_found', __( 'Target Elementor element_id not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_element_not_found', __( 'Target Elementor element_id not found.', 'rickmcp' ) );
 		}
 
 		update_post_meta( $post_id, '_elementor_data', wp_slash( wp_json_encode( $tree ) ) );

@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WP-MCP 1.1.0\n"
+"Project-Id-Version: RickMCP 1.1.0\n"
 "Report-Msgid-Bugs-To: https://ricksanchez.ir\n"
 "POT-Creation-Date: 2026-11-30 13:45+0330\n"
 "MIME-Version: 1.0\n"
@@ -10,9 +10,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Rick Sanchez <https://ricksanchez.ir>\n"
-"Language-Team: WP-MCP\n"
+"Language-Team: RickMCP\n"
 
-msgid "WP-MCP"
+msgid "RickMCP"
 msgstr ""
 
 msgid "Settings"
@@ -21,10 +21,10 @@ msgstr ""
 msgid "Author Website"
 msgstr ""
 
-msgid "Loading WP-MCP..."
+msgid "Loading RickMCP..."
 msgstr ""
 
-msgid "You do not have permission to access WP-MCP."
+msgid "You do not have permission to access RickMCP."
 msgstr ""
 
 msgid "Quick Connect"
@@ -60,7 +60,7 @@ msgstr ""
 msgid "Emergency Kill Switch is ACTIVE: All incoming MCP requests are suspended (HTTP 503)."
 msgstr ""
 
-msgid "WP-MCP emergency kill switch is active. All AI connections are suspended."
+msgid "RickMCP emergency kill switch is active. All AI connections are suspended."
 msgstr ""
 
 msgid "Server Status"

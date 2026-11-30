@@ -111,7 +111,7 @@ class Addon implements AddonInterface {
 		$cid  = absint( $args['course_id'] ?? 0 );
 		$post = get_post( $cid );
 		if ( ! $post instanceof \WP_Post ) {
-			return new \WP_Error( 'wp_mcp_tutor_not_found', __( 'Tutor LMS course not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_tutor_not_found', __( 'Tutor LMS course not found.', 'rickmcp' ) );
 		}
 
 		$topics   = function_exists( 'tutor_utils' ) && method_exists( tutor_utils(), 'get_topics' ) ? tutor_utils()->get_topics( $cid ) : null;

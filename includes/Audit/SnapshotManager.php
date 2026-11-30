@@ -93,7 +93,7 @@ class SnapshotManager {
 			case 'product':
 				$post_data = $snapshot['post'] ?? null;
 				if ( ! is_array( $post_data ) || empty( $post_data['ID'] ) ) {
-					return new \WP_Error( 'wp_mcp_invalid_snapshot', __( 'Snapshot does not contain valid post data.', 'wp-mcp' ) );
+					return new \WP_Error( 'wp_mcp_invalid_snapshot', __( 'Snapshot does not contain valid post data.', 'rickmcp' ) );
 				}
 
 				$post_id = (int) $post_data['ID'];
@@ -128,7 +128,7 @@ class SnapshotManager {
 			case 'option':
 				$option_name = sanitize_key( (string) ( $snapshot['target_id'] ?? '' ) );
 				if ( '' === $option_name ) {
-					return new \WP_Error( 'wp_mcp_invalid_snapshot', __( 'Missing option name in snapshot.', 'wp-mcp' ) );
+					return new \WP_Error( 'wp_mcp_invalid_snapshot', __( 'Missing option name in snapshot.', 'rickmcp' ) );
 				}
 
 				if ( empty( $snapshot['existed'] ) ) {
@@ -161,7 +161,7 @@ class SnapshotManager {
 				];
 
 			default:
-				return new \WP_Error( 'wp_mcp_unsupported_rollback', __( 'This action type does not support automatic rollback.', 'wp-mcp' ) );
+				return new \WP_Error( 'wp_mcp_unsupported_rollback', __( 'This action type does not support automatic rollback.', 'rickmcp' ) );
 		}
 	}
 }

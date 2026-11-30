@@ -66,7 +66,7 @@ Traditional AI integrations rely on brittle custom scripts, generic REST API wra
 ## 🚀 60-Second Quickstart
 
 ### 1. Install & Activate
-1. Download or clone this repository into `wp-content/plugins/wp-mcp` (or install from WordPress.org once published).
+1. Download or clone this repository into `wp-content/plugins/rickmcp` (or install from WordPress.org once published).
 2. Activate **WP-MCP** from **WordPress Admin → Plugins**.
 3. Open **WP-MCP** in your admin sidebar and use the **Quick Connect Wizard** to generate a scoped token.
 
@@ -167,7 +167,7 @@ WP-MCP ships with **12 independent, modular plugin add-ons** pre-installed and a
 
 - **OAuth 2.1 + PKCE (`S256`):** Exposes `/.well-known/oauth-authorization-server`, RFC 7591 Dynamic Client Registration (`/wp-json/wp-mcp/v1/oauth/register`), consent endpoint, and token exchange for ChatGPT Connectors & Claude Web Integrations.
 - **WP-CLI (`wp mcp ...`):** Manage tokens, emergency kill switch, add-ons, and audit cleanup directly from SSH/terminal (`wp mcp status`, `wp mcp token create`, `wp mcp kill-switch on`, `wp mcp addons list`, `wp mcp cleanup-logs`).
-- **Full Localization:** Includes `languages/wp-mcp.pot` and compiled Persian `languages/wp-mcp-fa_IR.mo` + bilingual interactive **User Guide**.
+- **Full Localization:** Includes `languages/rickmcp.pot` and compiled Persian `languages/rickmcp-fa_IR.mo` + bilingual interactive **User Guide**.
 
 ---
 
@@ -221,7 +221,7 @@ composer test
 ## ⚖️ License & Trademark Protection
 
 * **Source Code License:** Licensed under the **GNU General Public License v2.0 or later (GPL-2.0-or-later)** ([LICENSE](./LICENSE)), in compliance with official WordPress.org Plugin Directory guidelines.
-* **Trademark & Attribution Notice:** The **wp-mcp** name, brand identity, logos, and original artwork are **NOT** licensed under GPL and remain strictly protected under [TRADEMARK.md](./TRADEMARK.md). Any derivative distribution or fork **must** preserve all original copyright & author notices and must be clearly rebranded without using the `wp-mcp` trademark.
+* **Trademark & Attribution Notice:** The **RickMCP** name, brand identity, logos, and original artwork are **NOT** licensed under GPL and remain strictly protected under [TRADEMARK.md](./TRADEMARK.md). Any derivative distribution or fork **must** preserve all original copyright & author notices and must be clearly rebranded without using the `RickMCP` trademark.
 
 ---
 

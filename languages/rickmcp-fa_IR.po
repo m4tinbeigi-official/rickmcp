@@ -1,9 +1,9 @@
-# Persian (Iran) Translation for WP-MCP
+# Persian (Iran) Translation for RickMCP
 # Copyright (C) 2026 Rick Sanchez
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WP-MCP 1.1.0\n"
+"Project-Id-Version: RickMCP 1.1.0\n"
 "Report-Msgid-Bugs-To: https://ricksanchez.ir\n"
 "POT-Creation-Date: 2026-11-30 13:45+0330\n"
 "PO-Revision-Date: 2026-11-30 13:45+0330\n"
@@ -15,8 +15,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-msgid "WP-MCP"
-msgstr "WP-MCP (هوش مصنوعی)"
+msgid "RickMCP"
+msgstr "RickMCP (هوش مصنوعی)"
 
 msgid "Settings"
 msgstr "تنظیمات"
@@ -24,11 +24,11 @@ msgstr "تنظیمات"
 msgid "Author Website"
 msgstr "سایت سازنده"
 
-msgid "Loading WP-MCP..."
-msgstr "در حال بارگذاری کنترل‌سنتر WP-MCP..."
+msgid "Loading RickMCP..."
+msgstr "در حال بارگذاری کنترل‌سنتر RickMCP..."
 
-msgid "You do not have permission to access WP-MCP."
-msgstr "شما دسترسی لازم برای ورود به WP-MCP را ندارید."
+msgid "You do not have permission to access RickMCP."
+msgstr "شما دسترسی لازم برای ورود به RickMCP را ندارید."
 
 msgid "Quick Connect"
 msgstr "اتصال سریع"
@@ -63,8 +63,8 @@ msgstr "ازسرگیری اتصال هوش مصنوعی"
 msgid "Emergency Kill Switch is ACTIVE: All incoming MCP requests are suspended (HTTP 503)."
 msgstr "کلید توقف اضطراری فعال است: تمام درخواست‌های ورودی هوش مصنوعی مسدود شدند (HTTP 503)."
 
-msgid "WP-MCP emergency kill switch is active. All AI connections are suspended."
-msgstr "کلید توقف اضطراری WP-MCP فعال است و تمام اتصالات هوش مصنوعی متوقف شده‌اند."
+msgid "RickMCP emergency kill switch is active. All AI connections are suspended."
+msgstr "کلید توقف اضطراری RickMCP فعال است و تمام اتصالات هوش مصنوعی متوقف شده‌اند."
 
 msgid "Server Status"
 msgstr "وضعیت سرور"

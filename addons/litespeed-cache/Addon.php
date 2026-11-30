@@ -78,7 +78,7 @@ class Addon implements AddonInterface {
 		if ( 'post' === $scope ) {
 			$pid = absint( $args['post_id'] ?? 0 );
 			if ( $pid <= 0 ) {
-				return new \WP_Error( 'wp_mcp_missing_post_id', __( 'post_id is required when scope=post.', 'wp-mcp' ) );
+				return new \WP_Error( 'wp_mcp_missing_post_id', __( 'post_id is required when scope=post.', 'rickmcp' ) );
 			}
 			do_action( 'litespeed_purge_post', $pid );
 			return [ 'purged' => true, 'scope' => 'post', 'post_id' => $pid ];
@@ -87,7 +87,7 @@ class Addon implements AddonInterface {
 		if ( 'url' === $scope ) {
 			$url = esc_url_raw( (string) ( $args['url'] ?? '' ) );
 			if ( '' === $url ) {
-				return new \WP_Error( 'wp_mcp_missing_url', __( 'url is required when scope=url.', 'wp-mcp' ) );
+				return new \WP_Error( 'wp_mcp_missing_url', __( 'url is required when scope=url.', 'rickmcp' ) );
 			}
 			do_action( 'litespeed_purge_url', $url );
 			return [ 'purged' => true, 'scope' => 'url', 'url' => $url ];

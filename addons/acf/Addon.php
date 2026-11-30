@@ -153,11 +153,11 @@ class Addon implements AddonInterface {
 		$fields    = is_array( $args['fields'] ?? null ) ? $args['fields'] : [];
 
 		if ( '' === $target_id || empty( $fields ) ) {
-			return new \WP_Error( 'wp_mcp_acf_invalid_args', __( 'target_id and fields are required.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_acf_invalid_args', __( 'target_id and fields are required.', 'rickmcp' ) );
 		}
 
 		if ( 'options' === $target_id && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'wp_mcp_forbidden', __( 'Updating ACF options requires manage_options.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_forbidden', __( 'Updating ACF options requires manage_options.', 'rickmcp' ) );
 		}
 
 		$updated = [];

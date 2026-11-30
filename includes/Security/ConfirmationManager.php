@@ -61,27 +61,27 @@ class ConfirmationManager {
 	public function consume_token( string $token, int $user_id, string $tool_name, array $args ) {
 		$token = trim( $token );
 		if ( '' === $token ) {
-			return new \WP_Error( 'wp_mcp_confirmation_required', __( 'A valid confirmation_token from a dry_run preview is required.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_confirmation_required', __( 'A valid confirmation_token from a dry_run preview is required.', 'rickmcp' ) );
 		}
 
 		$key    = $this->transient_key( $token );
 		$record = get_transient( $key );
 
 		if ( ! is_array( $record ) ) {
-			return new \WP_Error( 'wp_mcp_confirmation_expired', __( 'Confirmation token is invalid or expired. Run dry_run again.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_confirmation_expired', __( 'Confirmation token is invalid or expired. Run dry_run again.', 'rickmcp' ) );
 		}
 
 		if ( (int) ( $record['user_id'] ?? 0 ) !== $user_id ) {
-			return new \WP_Error( 'wp_mcp_confirmation_user_mismatch', __( 'Confirmation token belongs to a different user.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_confirmation_user_mismatch', __( 'Confirmation token belongs to a different user.', 'rickmcp' ) );
 		}
 
 		if ( (string) ( $record['tool_name'] ?? '' ) !== $tool_name ) {
-			return new \WP_Error( 'wp_mcp_confirmation_tool_mismatch', __( 'Confirmation token does not match this tool.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_confirmation_tool_mismatch', __( 'Confirmation token does not match this tool.', 'rickmcp' ) );
 		}
 
 		$expected_hash = $this->compute_payload_hash( $args );
 		if ( ! hash_equals( (string) ( $record['payload_hash'] ?? '' ), $expected_hash ) ) {
-			return new \WP_Error( 'wp_mcp_confirmation_payload_mismatch', __( 'Arguments changed after dry_run preview. Run dry_run again with identical parameters.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_confirmation_payload_mismatch', __( 'Arguments changed after dry_run preview. Run dry_run again with identical parameters.', 'rickmcp' ) );
 		}
 
 		delete_transient( $key );

@@ -106,7 +106,7 @@ class SeoModule implements ModuleInterface {
 	public function tool_get_seo_meta( array $args ) {
 		$post_id = absint( $args['post_id'] ?? 0 );
 		if ( ! get_post( $post_id ) ) {
-			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_post_not_found', __( 'Post not found.', 'rickmcp' ) );
 		}
 
 		$provider = $this->detect_seo_provider();
@@ -151,7 +151,7 @@ class SeoModule implements ModuleInterface {
 	public function tool_update_seo_meta( array $args ) {
 		$post_id = absint( $args['post_id'] ?? 0 );
 		if ( ! get_post( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
-			return new \WP_Error( 'wp_mcp_forbidden', __( 'Post not found or permission denied.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_forbidden', __( 'Post not found or permission denied.', 'rickmcp' ) );
 		}
 
 		$provider = $this->detect_seo_provider();

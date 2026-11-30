@@ -125,12 +125,12 @@ class PluginsModule implements ModuleInterface {
 		$action      = sanitize_key( (string) ( $args['action'] ?? '' ) );
 
 		if ( 'deactivate' === $action && defined( 'WP_MCP_BASENAME' ) && WP_MCP_BASENAME === $plugin_file ) {
-			return new \WP_Error( 'wp_mcp_self_lockout_blocked', __( 'WP-MCP cannot deactivate itself over MCP.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_self_lockout_blocked', __( 'WP-MCP cannot deactivate itself over MCP.', 'rickmcp' ) );
 		}
 
 		$all = function_exists( 'get_plugins' ) ? get_plugins() : [];
 		if ( ! isset( $all[ $plugin_file ] ) ) {
-			return new \WP_Error( 'wp_mcp_plugin_not_found', __( 'Installed plugin not found.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_plugin_not_found', __( 'Installed plugin not found.', 'rickmcp' ) );
 		}
 
 		$gate = $guard->check_two_phase(
@@ -172,7 +172,7 @@ class PluginsModule implements ModuleInterface {
 	public function tool_install_wporg_plugin( array $args, Guard $guard ) {
 		$slug = sanitize_title( (string) ( $args['slug'] ?? '' ) );
 		if ( '' === $slug || ! preg_match( '/^[a-z0-9\-]+$/', $slug ) ) {
-			return new \WP_Error( 'wp_mcp_invalid_slug', __( 'Provide a valid WordPress.org plugin slug.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_invalid_slug', __( 'Provide a valid WordPress.org plugin slug.', 'rickmcp' ) );
 		}
 
 		$gate = $guard->check_two_phase(
@@ -195,19 +195,19 @@ class PluginsModule implements ModuleInterface {
 		}
 
 		if ( ! function_exists( 'plugins_api' ) || ! class_exists( 'Plugin_Upgrader' ) ) {
-			return new \WP_Error( 'wp_mcp_upgrader_unavailable', __( 'WordPress Plugin Upgrader unavailable in this runtime.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_upgrader_unavailable', __( 'WordPress Plugin Upgrader unavailable in this runtime.', 'rickmcp' ) );
 		}
 
 		$api = plugins_api( 'plugin_information', [ 'slug' => $slug, 'fields' => [ 'sections' => false ] ] );
 		if ( is_wp_error( $api ) || empty( $api->download_link ) ) {
-			return new \WP_Error( 'wp_mcp_wporg_lookup_failed', __( 'Plugin not found in WordPress.org directory.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_wporg_lookup_failed', __( 'Plugin not found in WordPress.org directory.', 'rickmcp' ) );
 		}
 
 		$upgrader = new \Plugin_Upgrader( new \Automatic_Upgrader_Skin() );
 		$res      = $upgrader->install( $api->download_link );
 
 		if ( is_wp_error( $res ) || ! $res ) {
-			return new \WP_Error( 'wp_mcp_install_failed', __( 'Plugin installation failed.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_install_failed', __( 'Plugin installation failed.', 'rickmcp' ) );
 		}
 
 		return [

@@ -196,7 +196,7 @@ class NavigationModule implements ModuleInterface {
 		$items    = is_array( $args['items'] ?? null ) ? $args['items'] : [];
 
 		if ( '' === $name ) {
-			return new \WP_Error( 'wp_mcp_missing_menu_name', __( 'Menu name is required.', 'wp-mcp' ) );
+			return new \WP_Error( 'wp_mcp_missing_menu_name', __( 'Menu name is required.', 'rickmcp' ) );
 		}
 
 		$existing = wp_get_nav_menu_object( $name );
@@ -305,7 +305,7 @@ class NavigationModule implements ModuleInterface {
 			$tid = absint( $args['template_post_id'] ?? 0 );
 			$p   = get_post( $tid );
 			if ( ! $p instanceof \WP_Post || ! in_array( $p->post_type, [ 'wp_template', 'wp_template_part' ], true ) ) {
-				return new \WP_Error( 'wp_mcp_template_not_found', __( 'FSE template post not found.', 'wp-mcp' ) );
+				return new \WP_Error( 'wp_mcp_template_not_found', __( 'FSE template post not found.', 'rickmcp' ) );
 			}
 			wp_update_post(
 				[
